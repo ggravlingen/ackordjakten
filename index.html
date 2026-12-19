@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ackordjakten</title>
+<meta name="claude:search" content="Ackordjakten är en app för gehörsträning där man lär sig höra ackord steg för steg: dur och moll, grundton, stegen I, IV, V och vi, ackordföljder och att översätta steg till ackordnamn. Den har flikar för start, lektioner med ljudexempel, korta övningsrundor och framsteg med XP, rang, stjärnor och sparade resultat. Efter varje svar visar en pianoklaviatur grundton, ters och kvint i det man just hörde. Ser ut som en körsbärsröd gitarrförstärkare med en stor högtalare som spelknapp. Även känt som ear training, ackordigenkänning och funktionsgehör.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#7a0e24,#2a0510);
+--pan:light-dark(#d6ecff,#0f2236);
+--card:light-dark(#ffffff,#173251);
+--ink:light-dark(#170811,#e9f3ff);
+--mut:light-dark(#4d3d47,#a9bfd6);
+--line:light-dark(#9cc3e6,#2c5179);
+--acc:#ffd23f;--accd:#d9a400;--accink:#2a1600;
+--on:#fff4f6;
+--bad:light-dark(#b3122e,#ff7a90);
+--good:light-dark(#0b6b3a,#6fe0a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--on);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;
+background-image:repeating-linear-gradient(45deg,rgba(0,0,0,.09) 0 2px,transparent 2px 6px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.wrap{max-width:1000px;margin:0 auto;padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}
+button,select{font:inherit;font-size:16px;cursor:pointer;border:0;border-radius:12px;min-height:44px;color:inherit}
+button:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{cursor:not-allowed;opacity:.45}
+h1{font-size:clamp(28px,4.5vw,40px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.015em}
+h2{font-size:clamp(26px,3.6vw,36px);line-height:1.08;margin:0 0 10px;font-weight:800}
+h3{font-size:19px;margin:0 0 8px;line-height:1.2}
+p{margin:0 0 12px}
+header{padding-block:18px 10px}
+header .wrap{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+#chip{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.22);border-radius:999px;padding:6px 14px 6px 8px;font-size:14px}
+#chip b{background:var(--acc);color:var(--accink);border-radius:999px;padding:2px 10px;font-size:14px}
+#tabs{position:sticky;top:0;z-index:5;background:var(--bg);box-shadow:0 6px 14px rgba(0,0,0,.18)}
+#tabs .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding-block:8px}
+#tabs button{background:rgba(255,255,255,.08);color:var(--on);font-weight:500;padding:8px 4px}
+#tabs button[aria-current=page]{background:var(--acc);color:var(--accink);font-weight:700}
+main{padding-block:18px 48px}
+.view[hidden]{display:none}
+.sheet{background:var(--pan);color:var(--ink);border-radius:20px;padding:clamp(18px,3.5vw,32px);box-shadow:0 14px 34px rgba(0,0,0,.3)}
+.sheet+.sheet{margin-top:16px}
+.lab{font-size:14px;color:var(--mut)}
+.go{background:var(--acc);color:var(--accink);font-weight:700;padding:12px 22px;box-shadow:0 3px 0 var(--accd)}
+.pl{background:var(--card);color:var(--ink);padding:8px 14px;border:1px solid var(--line)}
+.ghost{background:rgba(255,255,255,.12);color:var(--on);padding:8px 14px;border:1px solid rgba(255,255,255,.22)}
+.link{background:none;color:var(--ink);text-decoration:underline;padding:6px 0;min-height:44px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.card{background:var(--card);border-radius:14px;padding:16px}
+.stars{color:var(--accd);letter-spacing:3px}
+.xpbar{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.xpbar i{display:block;height:100%;background:var(--acc);border-radius:7px}
+.big{font-size:clamp(30px,5vw,44px);font-weight:800;line-height:1}
+/* hem */
+#hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:center}
+@media(max-width:700px){#hero{grid-template-columns:minmax(0,1fr)}}
+.goal{display:flex;gap:6px}.goal i{flex:1;height:12px;border-radius:6px;background:var(--line)}.goal i.f{background:var(--acc)}
+.steps3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:6px}
+.steps3 div{background:var(--card);border-radius:14px;padding:14px}
+.steps3 b{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--pan);margin-bottom:6px}
+/* lär dig */
+.path{display:flex;flex-direction:column;gap:10px}
+.les{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--card);border-radius:14px;padding:12px 14px;text-align:left;width:100%;color:var(--ink);box-shadow:0 3px 0 var(--line)}
+.les .n{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:20px;background:var(--pan);border:2px solid var(--line)}
+.les.done .n{background:var(--acc);border-color:var(--accd);color:var(--accink)}
+.les.next{outline:3px solid var(--acc);outline-offset:-3px}
+.les.lock{opacity:.55;box-shadow:none}
+.les small{display:block;color:var(--mut);font-size:14px}
+.learn p{max-width:62ch;font-size:17px}
+.ex{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+.knep{background:var(--card);border-left:5px solid var(--acc);border-radius:10px;padding:12px 14px;margin:14px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--card);border-radius:12px;overflow:hidden;font-size:15px}
+th,td{padding:7px 9px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+thead th{background:var(--ink);color:var(--pan)}
+tbody th{text-align:left}
+/* öva */
+#amp{border-radius:20px;overflow:hidden;box-shadow:0 14px 34px rgba(0,0,0,.35)}
+#spk{background:radial-gradient(circle,rgba(0,0,0,.45) 1.6px,transparent 2.2px) 0 0/9px 9px,linear-gradient(160deg,#5a0c1c,#2a040c);
+display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 22px;align-items:center;padding:18px clamp(16px,3vw,28px)}
+@media(max-width:560px){#spk{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}#spk .row{justify-content:center}}
+#cone{background:none;padding:0;width:clamp(130px,26vw,180px);aspect-ratio:1;border-radius:50%;filter:drop-shadow(0 8px 14px rgba(0,0,0,.5))}
+#cone svg{width:100%;height:100%;display:block}
+.core{transform-origin:100px 100px}
+#cone.on .core{animation:thump .22s ease-in-out infinite alternate}
+@keyframes thump{to{transform:scale(1.045)}}
+@media(prefers-reduced-motion:reduce){#cone.on .core{animation:none}}
+#hint{margin:0 0 10px;font-weight:500}
+#inst{background:rgba(255,255,255,.12);color:var(--on);padding:8px 12px;border:1px solid rgba(255,255,255,.22)}
+#inst option{color:#170811;background:#fff}
+#pnl{background:var(--pan);color:var(--ink);padding:clamp(16px,3vw,28px);display:flex;flex-direction:column;gap:14px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center}
+.dots{display:flex;gap:5px;flex-wrap:wrap}
+.dots i{width:22px;height:10px;border-radius:5px;background:var(--line)}
+.dots i.ok{background:var(--acc)}.dots i.no{background:var(--bad)}.dots i.cur{outline:2px solid var(--ink);outline-offset:1px}
+#qtxt{font-size:clamp(20px,2.8vw,26px);font-weight:700;line-height:1.2;margin:0}
+#ans{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+#ans button{background:var(--card);color:var(--ink);padding:14px 12px;text-align:left;box-shadow:0 3px 0 var(--line);line-height:1.2}
+#ans button big{display:block;font-size:26px;font-weight:800}
+#ans button small{font-size:14px;color:var(--mut)}
+#ans button.ok,#ans button.no{opacity:1}
+#ans button.ok{background:var(--acc);color:var(--accink);box-shadow:0 3px 0 var(--accd)}
+#ans button.ok small{color:var(--accink)}
+#ans button.no{outline:3px solid var(--bad);outline-offset:-3px}
+#slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#slots div{background:var(--card);border-radius:12px;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:22px;border:2px dashed var(--line)}
+#slots div.f{border-style:solid}
+#slots div.ok{background:var(--acc);color:var(--accink);border-color:var(--accd)}
+#slots div.no{border-color:var(--bad);color:var(--bad)}
+#slots small{font-size:13px;font-weight:500}
+#htxt{background:var(--card);border-radius:12px;padding:10px 14px;margin:0}
+#fb{background:var(--card);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+#fb p{margin:0}
+.viz{background:var(--pan);border-radius:12px;padding:12px 12px 10px}
+.viz svg{width:100%;max-width:440px;display:block;margin:0 auto}
+.viz p{font-size:15px;margin:6px 0 0}
+.viz .row{margin-top:8px}
+.vz2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:8px 0 14px}
+.vz2 h3{margin:0 0 4px}
+.stair{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;height:170px;margin-bottom:8px}
+.stair div{display:flex;flex-direction:column;justify-content:flex-end;text-align:center;line-height:1.2}
+.stair i{display:block;background:var(--acc);border-radius:6px 6px 0 0;margin-bottom:6px}
+.stair i.m{background:#ff4f86}
+.stair b{font-size:20px}.stair span{font-size:13px;color:var(--mut)}
+#fb .res{font-size:22px;font-weight:800}
+.why{border-left:4px solid var(--line);padding-left:12px;color:var(--mut)}
+/* resultat */
+#done{text-align:center}
+#done .stars{font-size:52px;letter-spacing:8px;line-height:1.1}
+.news{background:var(--acc);color:var(--accink);border-radius:12px;padding:10px 14px;font-weight:700;margin:10px auto;max-width:480px}
+/* framsteg */
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.figs div{background:var(--card);border-radius:14px;padding:14px}
+.cols{display:flex;align-items:flex-end;gap:4px;height:120px;padding-top:8px}
+.cols i{flex:1;background:var(--acc);border-radius:4px 4px 0 0;min-height:3px}
+.cols i.lo{background:var(--bad)}
+.bar{display:grid;grid-template-columns:3em minmax(0,1fr) 4em;gap:10px;align-items:center;margin:8px 0}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.bar i u{display:block;height:100%;background:var(--good);border-radius:7px}
+.bar b{font-size:19px}.bar span{font-size:14px;color:var(--mut);text-align:right}
+.cal{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px}
+.cal i{aspect-ratio:1;border-radius:4px;background:var(--line)}.cal i.f{background:var(--acc)}
+.lrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+#confirm{background:var(--card);border:2px solid var(--bad);border-radius:12px;padding:14px;margin-top:10px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Ackordjakten</h1>
+  <div id="chip"><b id="rk">Nybörjare</b><span id="xpt">0 XP</span><span id="sv" class="sv">Sparas på den här enheten</span></div>
+</div></header>
+<nav id="tabs" aria-label="Flikar"><div class="wrap">
+  <button data-a="tab" data-v="hem">Hem</button>
+  <button data-a="tab" data-v="lar">Lär dig</button>
+  <button data-a="tab" data-v="ova">Öva</button>
+  <button data-a="tab" data-v="framsteg">Framsteg</button>
+</div></nav>
+
+<main class="wrap">
+  <section id="v-hem" class="view"></section>
+  <section id="v-lar" class="view" hidden></section>
+  <section id="v-ova" class="view" hidden>
+    <div id="pick"></div>
+    <div id="game" hidden>
+      <div id="amp">
+        <div id="spk">
+          <button id="cone" data-a="play" aria-label="Spela upp">
+            <svg viewBox="0 0 200 200" aria-hidden="true">
+              <defs>
+                <radialGradient id="cg" cx="45%" cy="40%" r="60%"><stop offset="0" stop-color="#4a4a54"/><stop offset="1" stop-color="#0c0c10"/></radialGradient>
+                <radialGradient id="dc" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#fff0a0"/><stop offset="1" stop-color="#d9a400"/></radialGradient>
+                <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8e8ee"/><stop offset="1" stop-color="#7c7c86"/></linearGradient>
+              </defs>
+              <circle cx="100" cy="100" r="99" fill="#141418"/>
+              <circle cx="100" cy="100" r="93" fill="url(#rim)"/>
+              <g fill="#3a3a42"><circle cx="100" cy="12" r="3"/><circle cx="188" cy="100" r="3"/><circle cx="100" cy="188" r="3"/><circle cx="12" cy="100" r="3"/><circle cx="162" cy="38" r="3"/><circle cx="38" cy="162" r="3"/><circle cx="38" cy="38" r="3"/><circle cx="162" cy="162" r="3"/></g>
+              <g class="core">
+                <circle cx="100" cy="100" r="85" fill="#26262c"/>
+                <circle cx="100" cy="100" r="77" fill="url(#cg)"/>
+                <circle cx="100" cy="100" r="62" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="2"/>
+                <circle cx="100" cy="100" r="47" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="2"/>
+                <circle cx="100" cy="104" r="31" fill="rgba(0,0,0,.45)"/>
+                <circle cx="100" cy="100" r="30" fill="url(#dc)"/>
+                <path d="M92 86 L116 100 L92 114 Z" fill="#2a1600"/>
+              </g>
+            </svg>
+          </button>
+          <div>
+            <p id="hint">Tryck på högtalaren för att lyssna</p>
+            <div class="row">
+              <button class="ghost" data-a="play">Spela igen</button>
+              <button class="ghost" data-a="key" id="keyb">Bara tonarten</button>
+              <select id="inst" aria-label="Ljud">
+                <option value="mix">Varierat ljud</option>
+                <option value="piano">Piano</option>
+                <option value="gitarr">Gitarr</option>
+                <option value="orgel">Orgel</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div id="pnl">
+          <div class="top"><b id="gname"></b><div class="dots" id="dots"></div><button class="link" data-a="quit" style="min-height:32px;padding:0">Avbryt rundan</button></div>
+          <p id="qtxt"></p>
+          <div id="slots" hidden></div>
+          <div id="ans"></div>
+          <p id="htxt" hidden></p>
+          <div class="row" id="tools"></div>
+          <div id="fb" hidden></div>
+        </div>
+      </div>
+    </div>
+    <div id="done" class="sheet" hidden></div>
+  </section>
+  <section id="v-framsteg" class="view" hidden></section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+/* ---------- musikdata ---------- */
+const DEG={I:[0,'maj'],ii:[2,'min'],iii:[4,'min'],IV:[5,'maj'],V:[7,'maj'],vi:[9,'min']};
+const DS=['I','ii','iii','IV','V','vi'];
+const MAIN=['I','IV','V','vi'];
+const FEEL={I:'hemma',IV:'lyft',V:'spänning',vi:'vemod'};
+const KEYS=[['C',0,0],['G',7,0],['D',2,0],['A',9,0],['E',4,0],['F',5,1],['Bb',10,1],['Eb',3,1]];
+const SH=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const FL=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const NM=['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+const DEGN={2:'tvåan',4:'trean',5:'fyran',7:'femman',9:'sexan',11:'sjuan'};
+const PROGS=[['I','V','vi','IV'],['I','IV','V','I'],['vi','IV','I','V'],['I','vi','IV','V'],['I','IV','vi','V'],['IV','I','V','vi'],['I','V','IV','I'],['vi','V','IV','V'],['I','IV','I','V']];
+const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const cname=(k,d)=>(k[2]?FL:SH)[(k[1]+DEG[d][0])%12]+(DEG[d][1]=='min'?'m':'');
+const scale=k=>[0,2,4,5,7,9,11].map(x=>(k[2]?FL:SH)[(k[1]+x)%12]);
+const stars=n=>'★'.repeat(n||0)+'☆'.repeat(3-(n||0));
+const C=KEYS[0],G=KEYS[1],D=KEYS[2];
+
+/* ---------- ljudmotor ---------- */
+function tri(pc,t,inv){let r=55+((pc-55)%12+12)%12,n=[0,t=='maj'?4:3,7].map(x=>r+x);for(let i=0;i<inv;i++)n.push(n.shift()+12);if(n[0]>64)n=n.map(x=>x-12);return[36+pc,...n]}
+const dch=(k,d,inv)=>tri((k[1]+DEG[d][0])%12,DEG[d][1],inv||0);
+const cad=(k,t0=0)=>['I','IV','V','I'].map((d,i)=>({t:t0+i*.6,n:dch(k,d),d:.55}));
+const tonic=(k,d)=>57+((k[1]+d-57)%12+12)%12;
+const chain=(k,ds,t0=0,gap=.95)=>ds.map((d,i)=>({t:t0+i*gap,n:dch(k,d),d:gap-.08}));
+let ctx,bus,live=null,pt=0,mute=null,pid=0;const kc={};
+const mf=m=>440*2**((m-69)/12);
+function silentWav(){const n=4000,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));
+ w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);
+ let s='';b.forEach(x=>s+=String.fromCharCode(x));return'data:audio/wav;base64,'+btoa(s)}
+function ac(){
+ if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)();const c=ctx.createDynamicsCompressor();c.connect(ctx.destination);bus=ctx.createGain();bus.gain.value=.9;bus.connect(c)}
+ if(!mute){try{mute=new Audio(silentWav());mute.loop=true;mute.setAttribute('playsinline','');const pr=mute.play();if(pr)pr.catch(()=>{})}catch(e){}}
+ try{const s=ctx.createBufferSource();s.buffer=ctx.createBuffer(1,1,22050);s.connect(ctx.destination);s.start(0)}catch(e){}
+ return ctx.state=='running'?Promise.resolve():ctx.resume()}
+['pointerdown','touchend','keydown'].forEach(t=>addEventListener(t,()=>{try{ac()}catch(e){}},{capture:true,passive:true}));
+function ks(m){if(kc[m])return kc[m];const sr=ctx.sampleRate,N=Math.max(2,Math.round(sr/mf(m))),L=Math.floor(sr*2.5),b=ctx.createBuffer(1,L,sr),d=b.getChannelData(0);let p=0;for(let i=0;i<N;i++){p=(p+Math.random()*2-1)/2;d[i]=p*1.6}for(let i=N;i<L;i++)d[i]=.497*(d[i-N]+(i>N?d[i-N-1]:0));return kc[m]=b}
+function voice(inst,m,t,d,out,v){
+ const g=ctx.createGain();g.connect(out);
+ if(inst=='gitarr'){const s=ctx.createBufferSource();s.buffer=ks(m);s.connect(g);g.gain.setValueAtTime(v*1.3,t);g.gain.setTargetAtTime(0,t+d+.1,.08);s.start(t);s.stop(t+d+1);return}
+ const parts=inst=='orgel'?[[1,1,'sine'],[2,.5,'sine'],[4,.22,'sine'],[.5,.3,'sine']]:[[1,1,'triangle'],[2,.35,'sine'],[3,.1,'sine']];
+ parts.forEach(([h,a,ty])=>{const o=ctx.createOscillator(),og=ctx.createGain();o.type=ty;o.frequency.value=mf(m)*h;og.gain.value=a;o.connect(og);og.connect(g);o.start(t);o.stop(t+d+1)});
+ g.gain.setValueAtTime(0,t);
+ if(inst=='orgel'){g.gain.linearRampToValueAtTime(v*.45,t+.03);g.gain.setValueAtTime(v*.45,t+d);g.gain.linearRampToValueAtTime(0,t+d+.12)}
+ else{g.gain.linearRampToValueAtTime(v,t+.006);g.gain.setTargetAtTime(v*.25,t+.01,.35);g.gain.setTargetAtTime(0,t+d,.1)}
+}
+async function play(ev,inst){
+ const id=++pid;inst=inst||(P.inst=='mix'?'piano':P.inst);
+ try{await Promise.race([ac(),new Promise(r=>setTimeout(r,800))])}catch(e){}
+ if(!ctx||ctx.state!='running'){say('Ljudet är blockerat. Kolla volymen, och på iPhone att ringknappen inte står på tyst. Tryck sedan igen.');return}
+ if(id!=pid)return;
+ const now=ctx.currentTime+.08;
+ if(live){const o=live;o.gain.cancelScheduledValues(ctx.currentTime);o.gain.setTargetAtTime(0,ctx.currentTime,.02);setTimeout(()=>o.disconnect(),400)}
+ const g=ctx.createGain();g.connect(bus);live=g;let end=0;
+ ev.forEach(e=>{const v=.42/Math.sqrt(e.n.length);e.n.forEach((m,i)=>voice(inst,m,now+e.t+(inst=='gitarr'?i*.028:0),e.d,g,v));end=Math.max(end,e.t+e.d)});
+ const c=$('cone');c.classList.add('on');clearTimeout(pt);pt=setTimeout(()=>c.classList.remove('on'),(end+.3)*1000);
+}
+function say(t){const h=$('hint');if(h)h.textContent=t}
+
+/* ---------- lektioner ---------- */
+const LES=[
+{id:'durmoll',n:'Dur eller moll',lead:'Grunden i allt: ljust eller mörkt.',kind:0,
+ q:'Låter ackordet dur eller moll?',
+ learn:['Ett ackord är tre toner som klingar samtidigt. Det första du ska lära dig höra är om ackordet är <b>dur</b> eller <b>moll</b>.','Dur låter ljust, öppet och stabilt. Moll låter mörkare, mjukare eller vemodigt. Skillnaden är en enda ton, tersen, som ligger ett halvt tonsteg lägre i moll.','Lyssna på exemplen några gånger. Säg tyst "glad" eller "ledsen" för dig själv innan du svarar.'],
+ ex:[['C-dur',()=>[{t:0,n:tri(0,'maj',0),d:1.4}]],['C-moll',()=>[{t:0,n:tri(0,'min',0),d:1.4}]],['A-dur',()=>[{t:0,n:tri(9,'maj',0),d:1.4}]],['A-moll',()=>[{t:0,n:tri(9,'min',0),d:1.4}]],['C-dur och sedan C-moll',()=>[{t:0,n:tri(0,'maj',0),d:1.1},{t:1.3,n:tri(0,'min',0),d:1.3}]]],
+ knep:'Fastnar du kan du trycka på Ledtråd i övningen. Då hör du både dur och moll från samma ton.'},
+{id:'hem',n:'Hitta hem',lead:'Hör tonen där låten vilar.',kind:1,
+ q:'Är den sista tonen hemma, alltså tonartens grundton?',
+ learn:['Varje låt har ett hem: tonartens <b>grundton</b>. Där känns melodin färdig, och det är ofta den sista tonen i en låt.','För att ta ut ackord hittar du först hem. Alla andra ackord hör du sedan i förhållande till hemmet.','I övningen visar fyra ackord tonarten. Sedan kommer en ensam ton. Fråga dig: kan låten sluta här?'],
+ ex:[['Tonart och grundton',()=>[...cad(C),{t:2.9,n:[tonic(C,0)],d:1.3}]],['Tonart och femman',()=>[...cad(C),{t:2.9,n:[tonic(C,7)],d:1.3}]],['Tonart och tvåan',()=>[...cad(C),{t:2.9,n:[tonic(C,2)],d:1.3}]]],
+ knep:'Nynna med. Om tonen känns som punkten i slutet av en mening är den hemma.'},
+{id:'iv',n:'Vila och spänning',lead:'Lär dig skilja I från V.',kind:2,steps:['I','V'],
+ q:'Vilket steg är det sista ackordet?',
+ learn:['Nu börjar du höra ackordens <b>roller</b> i tonarten. De skrivs med romerska siffror efter vilken ton i skalan de börjar på: I på första tonen, V på femte.','<b>I</b> är hemma och vilar. <b>V</b> har spänning och vill tillbaka till I, som en fråga som väntar på svar.','Lyssna på V och sedan I. Det är det vanligaste slutet i västerländsk musik.'],
+ ex:[['I (hemma)',()=>chain(C,['I'],0,1.5)],['V (spänning)',()=>chain(C,['V'],0,1.5)],['V och sedan I',()=>chain(C,['V','I'],0,1.2)],['I och sedan V',()=>chain(C,['I','V'],0,1.2)]],
+ knep:'Låter ackordet som att något är olöst? Då är det oftast V.'},
+{id:'iv4',n:'Ackordet som lyfter',lead:'Lägg till IV.',kind:2,steps:['I','IV','V'],
+ q:'Vilket steg är det sista ackordet?',
+ learn:['<b>IV</b> bygger på fjärde tonen i skalan. Det låter öppet och lyftande, mindre spänt än V.','Jämför IV till I med V till I. IV till I är mjukt, som ett "amen" i kyrkan. V till I är bestämt, som en punkt.','Med I, IV och V kan du spela tusentals låtar i rock, blues och visor.'],
+ ex:[['IV och sedan I',()=>chain(C,['IV','I'],0,1.2)],['V och sedan I',()=>chain(C,['V','I'],0,1.2)],['I, IV, V, I',()=>chain(C,['I','IV','V','I'])]],
+ knep:'Skillnaden mellan IV och V: IV lyfter, V drar tillbaka hem.'},
+{id:'vi',n:'Mollkusinen',lead:'Lägg till vi – de fyra stora.',kind:2,steps:MAIN,
+ q:'Vilket steg är det sista ackordet?',
+ learn:['<b>vi</b> skrivs med små bokstäver eftersom det är ett mollackord. Det bygger på sjätte tonen och delar två av tre toner med I.','Därför låter vi nästan som hemma, men vemodigt. Många ballader går från I till vi.','Nu tränar du på alla fyra stora: I, IV, V och vi.'],
+ ex:[['I och sedan vi',()=>chain(C,['I','vi'],0,1.2)],['vi och sedan IV',()=>chain(C,['vi','IV'],0,1.2)],['I, vi, IV, V',()=>chain(C,['I','vi','IV','V'])]],
+ knep:'Hör du moll? Då är det vi, de andra tre är dur. Här har du nytta av lektion 1!'},
+{id:'prog',n:'Ackordföljder',lead:'Fyra ackord i rad, som i en riktig låt.',kind:3,
+ q:'Fyll i de fyra ackorden i ordning.',
+ learn:['De flesta poplåtar är en slinga av fyra ackord som upprepas. Hör du slingan kan du spela låten.','Den mest kända är <b>I–V–vi–IV</b>. Börjar du på vi får du <b>vi–IV–I–V</b>. Båda finns i hundratals hits.','Arbetsgång: lyssna först efter var I kommer. Hitta sedan mollackordet vi. Resten är IV eller V, lyft eller spänning.'],
+ ex:[['I–V–vi–IV',()=>chain(G,['I','V','vi','IV'])],['vi–IV–I–V',()=>chain(G,['vi','IV','I','V'])],['I–IV–V–I',()=>chain(G,['I','IV','V','I'])]],
+ knep:'Lyssna på basen, den lägsta tonen. Den går nästan alltid på ackordets grundton.'},
+{id:'namn',n:'Från steg till ackord',lead:'Gör om stegen till ackord du kan spela.',kind:4,
+ q:'',
+ learn:['Nu kopplar du ihop öronen med gitarren eller pianot. När du vet tonarten kan du räkna ut ackordnamnen från stegen.','Räkna skalans toner från grundtonen. I G-dur är de G, A, B, C, D, E och F#. Då blir I = G, IV = C, V = D och vi = Em (moll, därför ett litet m).','Så I–V–vi–IV i G-dur blir G–D–Em–C. Det är allt du behöver för att spela med.'],
+ ex:[['I–V–vi–IV i G-dur: G D Em C',()=>chain(G,['I','V','vi','IV'])],['Samma i C-dur: C G Am F',()=>chain(C,['I','V','vi','IV'])],['Samma i D-dur: D A Bm G',()=>chain(D,['I','V','vi','IV'])]],
+ knep:'I, IV och V är alltid dur. ii, iii och vi är alltid moll.',table:true}
+];
+const ANSW={0:[['maj','Dur','ljust, stabilt'],['min','Moll','mörkt, vemodigt']],1:[['ja','Hemma','vila, slut'],['nej','Inte hemma','vill vidare']]};
+const RANKS=[[0,'Nybörjare'],[100,'Lyssnare'],[300,'Ackordspanare'],[700,'Ackordjägare'],[1500,'Gehörsmästare']];
+const rankOf=x=>{let i=0;RANKS.forEach((r,j)=>{if(x>=r[0])i=j});return i};
+const N=8,GOAL=3;
+
+/* ---------- sparade framsteg ---------- */
+const DEF=()=>({xp:0,stars:{},best:{},hist:[],days:{},err:{},tot:{},pairs:{},inst:'mix',u:0});
+let P=DEF();
+try{const v=JSON.parse(localStorage.getItem('ackordjakten2')||'null');if(v&&typeof v=='object')P=Object.assign(DEF(),v)}catch(e){}
+let ref=null,ready=false,writing=Promise.resolve(),wt=0;
+const dayKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function save(){P.u=Date.now();try{localStorage.setItem('ackordjakten2',JSON.stringify(P))}catch(e){}push()}
+function push(){if(!ref||!ready)return;clearTimeout(wt);wt=setTimeout(()=>{const data=JSON.parse(JSON.stringify(P));writing=writing.then(()=>ref.set(data)).then(()=>status('ok')).catch(()=>status('fel'))},700)}
+function status(s){$('sv').textContent=s=='ok'?'Sparat i ditt konto':s=='fel'?'Kunde inte spara i kontot, sparas på enheten':'Sparas på den här enheten'}
+(async()=>{try{
+ const use=n=>window.claude&&window.claude.use?window.claude.use(n):Promise.resolve(null);
+ const [db,user]=await Promise.all([use('db'),use('user')]);if(!db||!user)return;
+ const id=await user.id();if(!id)return;
+ ref=db.doc('data/users/'+id+'/progress');
+ ref.onSnapshot(snap=>{
+  if(!snap.exists&&snap.metadata&&snap.metadata.fromCache)return;
+  const first=!ready;ready=true;
+  if(snap.exists){const r=snap.data();if((r.u||0)>(P.u||0)){P=Object.assign(DEF(),JSON.parse(JSON.stringify(r)));try{localStorage.setItem('ackordjakten2',JSON.stringify(P))}catch(e){}if(!R||R.done)render()}else if(first&&(P.u||0)>(r.u||0))push()}
+  else if(first&&P.u)push();
+  status('ok');
+ },()=>status('fel'));
+}catch(e){}})();
+
+/* ---------- tillstånd ---------- */
+let UI={tab:'hem',open:null,confirm:false};let R=null;
+const unlocked=i=>i==0||(P.stars[LES[i-1].id]||0)>=1;
+const nextLesson=()=>{for(let i=0;i<LES.length;i++)if(!(P.stars[LES[i].id]>=1))return i;return LES.length-1};
+const today=()=>P.days[dayKey(new Date())]||0;
+function dayStreak(){let n=0,d=new Date();if(!P.days[dayKey(d)])d.setDate(d.getDate()-1);while(P.days[dayKey(d)]){n++;d.setDate(d.getDate()-1)}return n}
+
+/* ---------- frågor ---------- */
+function gen(L){
+ const inst=P.inst=='mix'?pick(['piano','gitarr','orgel']):P.inst;
+ if(L.kind==0)return{inst,pc:rnd(12),t:pick(['maj','min']),inv:rnd(3)};
+ const k=pick(KEYS);
+ if(L.kind==1)return{inst,k,d:Math.random()<.5?0:pick([2,4,5,7,9,11])};
+ if(L.kind==2){const st=L.steps,w=st.map(d=>1+3*((P.err[d]||0)/((P.tot[d]||0)+2)));let r=Math.random()*w.reduce((a,b)=>a+b),i=0;while(i<st.length-1&&r>w[i]){r-=w[i];i++}return{inst,k,d:st[i],inv:rnd(3)}}
+ if(L.kind==3)return{inst,k,p:Math.random()<.7?pick(PROGS).slice():Array.from({length:4},()=>pick(MAIN))};
+ const d=Math.random()<.8?pick(MAIN):pick(['ii','iii']),opts=shuf([cname(k,d),...shuf(DS.filter(x=>x!=d)).slice(0,3).map(x=>cname(k,x))]);
+ return{inst,k,d,opts};
+}
+function seq(c,L,what){
+ if(L.kind==0)return[{t:0,n:tri(c.pc,c.t,c.inv),d:1.6}];
+ const ev=cad(c.k);if(what=='key')return ev;
+ if(L.kind==1)ev.push({t:2.9,n:[tonic(c.k,c.d)],d:1.4});
+ if(L.kind==2||L.kind==4)ev.push({t:2.9,n:dch(c.k,c.d,c.inv||0),d:1.6});
+ if(L.kind==3)ev.push(...chain(c.k,c.p,3,.9));
+ return ev;
+}
+const rightOf=(c,L)=>L.kind==0?c.t:L.kind==1?(c.d==0?'ja':'nej'):L.kind==4?cname(c.k,c.d):c.d;
+const optsOf=(c,L)=>L.kind<2?ANSW[L.kind]:L.kind==4?c.opts.map(o=>[o,o,'']):(L.kind==3?MAIN:L.steps).map(d=>[d,d,FEEL[d]]);
+const qText=(c,L)=>L.kind==4?`I ${c.k[0]}-dur – vilket ackord är steg ${c.d}?`:L.q;
+const I0=c=>({t:0,n:dch(c.k,'I'),d:.8});
+
+/* ---------- runda ---------- */
+function startRound(li){const L=LES[li];R={li,i:0,ok:0,xp:0,streak:0,marks:[],cur:gen(L),ans:null,picks:[],heard:L.kind==4,hint:null,done:false};UI.tab='ova';setHash();render();if(L.kind!=4)playCur()}
+function playCur(what){if(!R||R.done)return;const L=LES[R.li];play(seq(R.cur,L,what),R.cur.inst);if(what!='key'&&!R.heard){R.heard=true;render()}}
+function rec(t,g){P.tot[t]=(P.tot[t]||0)+1;if(g!==t){P.err[t]=(P.err[t]||0)+1;const k=[t,g].sort().join(' och ');P.pairs[k]=(P.pairs[k]||0)+1}}
+function answer(v){
+ if(!R||R.done||R.ans!=null||!R.heard)return;const c=R.cur,L=LES[R.li];let ok,gain=0;
+ if(L.kind==3){R.picks.push(v);if(R.picks.length<4){render();return}
+  const h=R.picks.filter((p,i)=>p==c.p[i]).length;R.ans=R.picks.slice();R.picks.forEach((p,i)=>rec(c.p[i],p));ok=h==4;gain=h*2+(ok?4:0)}
+ else{R.ans=v;ok=v===rightOf(c,L);if(L.kind==2)rec(c.d,v);gain=ok?10:0}
+ if(R.hint)gain=Math.round(gain/2);
+ if(ok){R.ok++;R.streak++;if(R.streak>=3)gain+=2}else R.streak=0;
+ R.xp+=gain;R.gain=gain;R.marks[R.i]=ok?'ok':'no';
+ render();
+ if(L.kind==4)play([I0(c),{t:.9,n:dch(c.k,c.d),d:1.3}],c.inst);
+}
+function next(){
+ if(!R||R.ans==null)return;R.i++;
+ if(R.i>=N)return finish();
+ const L=LES[R.li];R.cur=gen(L);R.ans=null;R.picks=[];R.heard=L.kind==4;R.hint=null;render();if(L.kind!=4)playCur();
+}
+function finish(){
+ const L=LES[R.li],st=R.ok==N?3:R.ok>=N-1?2:R.ok>=5?1:0,bonus=st*5,ps=P.stars[L.id]||0,pb=P.best[L.id],rb=rankOf(P.xp);
+ P.xp+=R.xp+bonus;P.stars[L.id]=Math.max(ps,st);P.best[L.id]=Math.max(pb||0,R.ok);
+ P.hist.push({t:Date.now(),l:L.id,ok:R.ok,n:N,xp:R.xp+bonus});if(P.hist.length>200)P.hist=P.hist.slice(-200);
+ const dk=dayKey(new Date());P.days[dk]=(P.days[dk]||0)+1;
+ R.done=true;R.res={st,bonus,gain:R.xp+bonus,pb,unl:st>=1&&ps<1&&R.li<LES.length-1,rankUp:rankOf(P.xp)>rb};
+ save();render();
+}
+
+/* ---------- vyer ---------- */
+function setHash(){try{if(location.hash!='#'+UI.tab)history.replaceState(null,'','#'+UI.tab)}catch(e){}}
+function render(){
+ ['hem','lar','ova','framsteg'].forEach(t=>{$('v-'+t).hidden=UI.tab!=t});
+ document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v==UI.tab?'page':'false'));
+ $('rk').textContent=RANKS[rankOf(P.xp)][1];$('xpt').textContent=P.xp+' XP';
+ if(UI.tab=='hem')vHem();if(UI.tab=='lar')vLar();if(UI.tab=='ova')vOva();if(UI.tab=='framsteg')vFram();
+}
+function rankBox(){
+ const i=rankOf(P.xp),nx=RANKS[i+1],lo=RANKS[i][0],pc=nx?Math.round((P.xp-lo)/(nx[0]-lo)*100):100;
+ return`<p class="lab" style="margin:0 0 4px">Din rang</p><p class="big" style="margin:0 0 10px">${RANKS[i][1]}</p><div class="xpbar"><i style="width:${pc}%"></i></div><p class="lab" style="margin:6px 0 0">${nx?`${P.xp} av ${nx[0]} XP till ${nx[1]}`:`${P.xp} XP – högsta rangen!`}</p>`;
+}
+function vHem(){
+ const ni=nextLesson(),L=LES[ni],td=today(),ds=dayStreak(),fresh=!P.hist.length;
+ $('v-hem').innerHTML=`
+ <div class="sheet"><div id="hero">
+  <div>
+   <h2>${fresh?'Lär dig höra ackord – på riktigt':'Välkommen tillbaka!'}</h2>
+   <p>${fresh?'Du går igenom sju korta lektioner. I varje lektion lyssnar du på exempel och övar sedan i en runda på åtta frågor. Till slut kan du höra ackorden i en låt och spela dem.':`Du har tränat ${ds>0?ds+' dag'+(ds>1?'ar':'')+' i rad':'tidigare'}. Fortsätt där du slutade.`}</p>
+   <div class="card" style="margin:14px 0">
+    <p class="lab" style="margin:0">Nästa steg · Lektion ${ni+1} av ${LES.length}</p>
+    <h3 style="margin:4px 0">${L.n}</h3><p style="margin:0 0 12px">${L.lead}</p>
+    <div class="row"><button class="go" data-a="open" data-v="${ni}">${P.stars[L.id]?'Öva igen':'Börja lektionen'}</button>${P.hist.length?`<button class="pl" data-a="start" data-v="${ni}">Hoppa direkt till övningen</button>`:''}</div>
+   </div>
+  </div>
+  <div class="card">
+   ${rankBox()}
+   <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+   <p class="lab" style="margin:0 0 6px">Dagens mål: ${GOAL} rundor · ${Math.min(td,GOAL)} klara</p>
+   <div class="goal">${Array.from({length:GOAL},(_,i)=>`<i class="${i<td?'f':''}"></i>`).join('')}</div>
+   <p style="margin:10px 0 0">${td>=GOAL?'Målet klart för idag. Snyggt!':'Fem minuter om dagen ger mer än en timme i veckan.'}</p>
+  </div>
+ </div></div>
+ <div class="sheet">
+  <h2>Så funkar det</h2>
+  <div class="steps3">
+   <div><b>1</b><h3>Lär dig</h3><p style="margin:0">Läs en kort förklaring och lyssna på ljudexempel.</p></div>
+   <div><b>2</b><h3>Öva</h3><p style="margin:0">Svara på åtta frågor. Svarar du fel får du höra skillnaden.</p></div>
+   <div><b>3</b><h3>Utvecklas</h3><p style="margin:0">Samla XP och stjärnor. Minst en stjärna låser upp nästa lektion.</p></div>
+  </div>
+ </div>`;
+}
+function keyTable(){return`<div class="scroll" style="margin-top:8px"><table><thead><tr><th>Tonart</th>${DS.map(d=>`<th>${d}</th>`).join('')}</tr></thead><tbody>${KEYS.map(k=>`<tr><th>${k[0]}-dur</th>${DS.map(d=>`<td>${cname(k,d)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="lab" style="margin-top:8px">Namnen är internationella: B motsvarar H i svensk notation och Bb motsvarar B.</p>`}
+function vLar(){
+ if(UI.open!=null){const i=UI.open,L=LES[i],s=P.stars[L.id]||0;
+  $('v-lar').innerHTML=`<div class="sheet learn">
+   <button class="link" data-a="close">Tillbaka till alla lektioner</button>
+   <p class="lab" style="margin:6px 0 2px">Lektion ${i+1} av ${LES.length} · <span class="stars">${stars(s)}</span></p>
+   <h2>${L.n}</h2>
+   ${L.learn.map(p=>`<p>${p}</p>`).join('')}
+   <h3 style="margin-top:18px">Lyssna</h3>
+   <div class="ex">${L.ex.map((e,j)=>`<button class="pl" data-a="ex" data-v="${j}">Spela: ${e[0]}</button>`).join('')}</div>
+   ${L.kind==0?lessonViz():''}
+   <div class="knep"><b>Knep:</b> ${L.knep}</div>
+   ${L.table?keyTable():''}
+   <p class="lab" style="margin-top:16px">Mål: minst 5 av 8 rätt ger en stjärna och låser upp nästa lektion. 7 rätt ger två stjärnor, alla rätt ger tre.</p>
+   <div class="row"><button class="go" data-a="start" data-v="${i}">Öva nu</button>${i<LES.length-1&&unlocked(i+1)?`<button class="pl" data-a="open" data-v="${i+1}">Nästa lektion</button>`:''}</div>
+  </div>`;return}
+ const ni=nextLesson();
+ $('v-lar').innerHTML=`<div class="sheet"><h2>Lektioner</h2><p>Gå igenom dem i ordning. Varje lektion bygger på den förra.</p>
+  <div class="path">${LES.map((L,i)=>{const u=unlocked(i),s=P.stars[L.id]||0;
+   return`<button class="les ${s?'done':''} ${i==ni&&u?'next':''} ${u?'':'lock'}" data-a="open" data-v="${i}" ${u?'':'disabled'}>
+    <span class="n">${i+1}</span><span><b>${L.n}</b><small>${u?L.lead:'Låses upp när du har en stjärna på lektion '+i}</small></span><span class="stars">${u?stars(s):'Låst'}</span></button>`}).join('')}</div></div>`;
+}
+function vOva(){
+ const g=$('game'),dn=$('done'),pk=$('pick');
+ if(!R){g.hidden=true;dn.hidden=true;pk.hidden=false;
+  pk.innerHTML=`<div class="sheet"><h2>Välj vad du vill öva</h2><p>Är du ny? Börja i fliken Lär dig, där varje lektion förklaras med ljudexempel.</p>
+  <div class="path">${LES.map((L,i)=>{const u=unlocked(i);return`<button class="les ${P.stars[L.id]?'done':''} ${u?'':'lock'}" data-a="start" data-v="${i}" ${u?'':'disabled'}><span class="n">${i+1}</span><span><b>${L.n}</b><small>${u?'Bästa resultat: '+(P.best[L.id]!=null?P.best[L.id]+' av 8':'inte spelad än'):'Låst'}</small></span><span class="stars">${u?stars(P.stars[L.id]):''}</span></button>`}).join('')}</div></div>`;return}
+ pk.hidden=true;
+ if(R.done){g.hidden=true;dn.hidden=false;vDone();return}
+ g.hidden=false;dn.hidden=true;
+ const L=LES[R.li],c=R.cur,answered=R.ans!=null,right=answered?rightOf(c,L):null;
+ $('gname').textContent=`Lektion ${R.li+1}: ${L.n}`;
+ $('dots').innerHTML=Array.from({length:N},(_,i)=>`<i class="${R.marks[i]||''} ${i==R.i?'cur':''}" aria-hidden="true"></i>`).join('')+`<span class="lab" style="margin-left:6px">${R.i+1} av ${N}</span>`;
+ $('qtxt').textContent=qText(c,L);
+ $('keyb').hidden=L.kind==0;$('inst').value=P.inst;
+ say(L.kind==4?'Tryck för att höra tonarten och ackordet':R.heard?'Lyssna igen så många gånger du vill':'Tryck på högtalaren för att lyssna');
+ const sl=$('slots');sl.hidden=L.kind!=3;
+ if(L.kind==3){const a=R.ans||R.picks;sl.innerHTML=[0,1,2,3].map(i=>{const v=a[i];let cl=v?'f':'';if(answered)cl+=v==c.p[i]?' ok':' no';return`<div class="${cl}">${v||(i+1)}${answered&&v!=c.p[i]?`<small>rätt: ${c.p[i]}</small>`:''}</div>`}).join('')}
+ $('ans').innerHTML=optsOf(c,L).map(([v,t,s],i)=>{let cl='';if(answered&&L.kind!=3){if(v==right)cl='ok';else if(v==R.ans)cl='no'}
+  return`<button class="${cl}" data-a="ans" data-v="${v}" ${(!R.heard||answered)?'disabled':''}><big>${t}</big><small>${i+1}${s?' · '+s:''}</small></button>`}).join('');
+ const ht=$('htxt');ht.hidden=!R.hint;ht.textContent=R.hint||'';
+ $('tools').innerHTML=answered?'':`${R.heard?`<button class="pl" data-a="hint" ${R.hint?'disabled':''}>Ledtråd (halva poängen)</button>`:''}${L.kind==3&&R.picks.length?'<button class="pl" data-a="undo">Ångra senaste</button>':''}`;
+ const fb=$('fb');fb.hidden=!answered;if(answered)fb.innerHTML=fbHtml(L,c);
+}
+/* ---------- visualisering ---------- */
+const WH=[0,2,4,5,7,9,11],COL={r:'#ffd23f',t:'#ff4f86',f:'#4aa3ff',p:'#ff4f86'};
+function kb(marks){
+ const W=34,top=28,h=112,wp=m=>{const o=Math.floor(m/12),pc=((m%12)+12)%12,wi=WH.indexOf(pc);return wi>=0?o*7+wi:o*7+WH.indexOf(pc-1)+.5};
+ const ps=marks.map(k=>wp(k.m)),st=Math.floor(Math.min(...ps))-1,en=Math.ceil(Math.max(...ps))+1,nW=en-st+1,vbW=nW*W;
+ const xOf=m=>{const w=wp(m);return{x:(w-st)*W+W/2+(w%1?W/2-W/2:0),b:w%1!=0}};
+ let wk='',bk='',dots='',labs='';
+ for(let i=0;i<nW;i++){wk+=`<rect x="${i*W+.5}" y="${top}" width="${W-1}" height="${h}" rx="4" fill="#fff" stroke="#8fa3b5"/>`;
+  const pc=WH[((st+i)%7+7)%7];if(i<nW-1&&[0,2,5,7,9].includes(pc))bk+=`<rect x="${(i+1)*W-11}" y="${top}" width="22" height="${h*.62}" rx="3" fill="#1b1b22"/>`}
+ const real=marks.filter(k=>k.c!='g').sort((a,b)=>a.m-b.m);
+ marks.forEach(k=>{const q=xOf(k.m),cy=q.b?top+h*.62-14:top+h-17;
+  if(k.c=='g'){dots+=`<circle cx="${q.x}" cy="${cy}" r="10" fill="none" stroke="${q.b?'#fff':'#5b6b7a'}" stroke-width="2.2" stroke-dasharray="4 3"/><line x1="${q.x}" y1="${top-4}" x2="${q.x}" y2="${cy-12}" stroke="var(--mut)" stroke-dasharray="3 3"/>`;
+   labs+=`<text x="${q.x}" y="${top-10}" text-anchor="middle" font-size="14" fill="var(--mut)">${k.l}</text>`;return}
+  const row=real.indexOf(k)%2;
+  dots+=`<g data-a="note" data-v="${k.m}" style="cursor:pointer"><circle cx="${q.x}" cy="${cy}" r="11" fill="${COL[k.c]}" stroke="#1b1b22" stroke-width="1.5"/></g>`;
+  labs+=`<text x="${q.x}" y="${top+h+20+row*19}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">${k.l}</text>`});
+ return`<svg viewBox="-30 0 ${vbW+60} ${top+h+50}" role="img" aria-label="Klaviatur med tonerna ${real.map(k=>k.l).join(', ')}">${wk}${bk}${dots}${labs}</svg>`;
+}
+const LET='CDEFGAB',LPC=[0,2,4,5,7,9,11];
+function spell(root,iv,ls){const li=(LET.indexOf(root[0])+ls)%7,rp=(LPC[LET.indexOf(root[0])]+(root[1]=='#'?1:root[1]=='b'?11:0))%12,tp=(rp+iv)%12,df=((tp-LPC[li])%12+12)%12;return LET[li]+({0:'',1:'#',2:'##',11:'b',10:'bb'}[df]??'')}
+const MINR=['C','C#','D','Eb','E','F','F#','G','G#','A','Bb','B'];
+function chordMarks(pc,t,notes,root){return notes.map(m=>{const iv=((m-pc)%12+12)%12,c=iv==0?'r':iv==7?'f':'t';return{m,c,l:{r:'Grundton',t:t=='maj'?'Stor ters':'Liten ters',f:'Kvint'}[c]+' '+spell(root,iv,{r:0,t:2,f:4}[c])}})}
+const arp=ns=>`<button class="pl" data-a="arp" data-v="${ns.join(',')}">Spela tonerna en och en</button>`;
+const steps=t=>t=='maj'?'Grundton, sedan 4 halvtonsteg upp till den stora tersen och 3 till kvinten.':'Grundton, sedan bara 3 halvtonsteg upp till den lilla tersen och 4 till kvinten.';
+function viz(L,c){
+ if(L.kind==0){const ns=tri(c.pc,c.t,c.inv).slice(1),mk=chordMarks(c.pc,c.t,ns,(c.t=='min'?MINR:NM)[c.pc]),th=mk.find(x=>x.c=='t');
+  mk.push({m:c.t=='maj'?th.m-1:th.m+1,c:'g',l:c.t=='maj'?'moll-tersen':'dur-tersen'});
+  return`<div class="viz">${kb(mk)}<p><b>${(c.t=='min'?MINR:NM)[c.pc]}-${c.t=='maj'?'dur':'moll'}:</b> ${steps(c.t)} Den streckade ringen visar var tersen hade legat i ${c.t=='maj'?'moll – ett halvt tonsteg lägre':'dur – ett halvt tonsteg högre'}. Det är hela skillnaden.</p><div class="row">${arp(ns)}</div></div>`}
+ const nm=c.k[2]?FL:SH;
+ if(L.kind==1){const m0=tonic(c.k,0),mp=tonic(c.k,c.d);const mk=c.d==0?[{m:m0,c:'r',l:'Grundton '+nm[m0%12]}]:[{m:m0,c:'r',l:'Grundton '+nm[m0%12]},{m:mp,c:'p',l:DEGN[c.d][0].toUpperCase()+DEGN[c.d].slice(1)+' '+nm[mp%12]}];
+  return`<div class="viz">${kb(mk)}<p>${c.d==0?`Tonen var grundtonen ${nm[m0%12]}, hemmet i ${c.k[0]}-dur.`:`Tonen låg ${c.d} halvtonsteg ovanför grundtonen ${nm[m0%12]}. Hem hade varit den gula tangenten.`}</p><div class="row">${arp(c.d==0?[m0]:[mp,m0])}</div></div>`}
+ if(L.kind==2||L.kind==4){const pc=(c.k[1]+DEG[c.d][0])%12,t=DEG[c.d][1],ns=dch(c.k,c.d,c.inv||0).slice(1);
+  return`<div class="viz">${kb(chordMarks(pc,t,ns,cname(c.k,c.d).replace(/m$/,'')))}<p><b>${c.d} i ${c.k[0]}-dur = ${cname(c.k,c.d)}.</b> ${t=='maj'?'Stor ters, därför dur.':'Liten ters, därför moll – så känner du igen ett moll-steg.'} Ackordet börjar på ton nummer ${DS.indexOf(c.d)+1} i skalan, ${nm[pc]}.</p><div class="row">${arp(ns)}</div></div>`}
+ if(L.kind==3){const pos={I:1,ii:2,iii:3,IV:4,V:5,vi:6};
+  return`<div class="viz"><div class="stair">${c.p.map(d=>`<div><i class="${DEG[d][1]=='min'?'m':''}" style="height:${pos[d]/6*110}px"></i><b>${d}</b><span>${cname(c.k,d)} · ${DEG[d][1]=='min'?'moll':'dur'}</span></div>`).join('')}</div><p>Basens väg genom följden. Höjden visar på vilken ton i skalan varje ackord börjar: I längst ner, vi högst upp. Rosa staplar är moll.</p></div>`}
+ return'';
+}
+function lessonViz(){
+ const one=t=>{const ns=tri(0,t,0).slice(1),mk=chordMarks(0,t,ns,'C'),th=mk.find(x=>x.c=='t');mk.push({m:t=='maj'?th.m-1:th.m+1,c:'g',l:t=='maj'?'moll-tersen':'dur-tersen'});
+  return`<div class="viz"><h3>C-${t=='maj'?'dur':'moll'}</h3>${kb(mk)}<p>${steps(t)}</p><div class="row">${arp(ns)}</div></div>`};
+ return`<h3 style="margin-top:18px">Se skillnaden</h3><div class="vz2">${one('maj')}${one('min')}</div>`;
+}
+function fbHtml(L,c){
+ let ok,txt,why,cmp=[],ref='';
+ if(L.kind==0){ok=R.ans==c.t;const nm=t=>`${(t=='min'?MINR:NM)[c.pc]}-${t=='maj'?'dur':'moll'}`;txt=`Det var ${nm(c.t)}.`;
+  why=c.t=='maj'?'Dur har den stora tersen, som ger det ljusa och öppna.':'Moll har den lilla tersen, ett halvt tonsteg lägre, som ger det mörkare.';
+  cmp=[['dur',[{t:0,n:tri(c.pc,'maj',c.inv),d:1.4}]],['moll',[{t:0,n:tri(c.pc,'min',c.inv),d:1.4}]]]}
+ if(L.kind==1){ok=R.ans==(c.d==0?'ja':'nej');txt=c.d==0?'Det var grundtonen – hemma.':`Det var ${DEGN[c.d]} i ${c.k[0]}-dur.`;
+  why=c.d==0?'Grundtonen känns som en punkt: inget mer behöver hända.':c.d==7?'Femman ligger nära hem och kan lura örat, men den svävar fortfarande.':'Tonen vill röra sig vidare, ofta ett steg upp eller ner mot grundtonen.';
+  cmp=[['tonen',[I0(c),{t:.9,n:[tonic(c.k,c.d)],d:1.2}]],['grundtonen',[I0(c),{t:.9,n:[tonic(c.k,0)],d:1.2}]]]}
+ if(L.kind==2){ok=R.ans==c.d;txt=`Det var ${c.d}. I ${c.k[0]}-dur är det ${cname(c.k,c.d)}.`;
+  why={I:'I vilar – inget drar vidare.',IV:'IV lyfter och öppnar, men utan stark dragning hem.',V:'V har spänning som vill lösas upp till I.',vi:'vi är moll – det mörka ljudet avslöjar det.'}[c.d];
+  if(!ok)cmp=[['ditt svar '+R.ans,[I0(c),{t:.9,n:dch(c.k,R.ans,c.inv),d:1.3}]],['rätt svar '+c.d,[I0(c),{t:.9,n:dch(c.k,c.d,c.inv),d:1.3}]]];
+  ref=L.steps}
+ if(L.kind==3){const h=R.ans.filter((p,i)=>p==c.p[i]).length;ok=h==4;txt=`${h} av 4 rätt. Följden var ${c.p.join('–')}. I ${c.k[0]}-dur spelar du ${c.p.map(d=>cname(c.k,d)).join(' – ')}.`;
+  why=h>=2&&!ok?'Bra jobbat – att få flera rätt i en följd är svårt. Jämför de två versionerna nedan.':ok?'Det här är precis vad man gör när man tar ut en låt!':'Börja med att bara leta efter I och vi. Ta resten efter det.';
+  if(!ok)cmp=[['ditt svar',chain(c.k,R.ans)],['rätt svar',chain(c.k,c.p)]];ref=MAIN}
+ if(L.kind==4){const r=cname(c.k,c.d);ok=R.ans==r;const sc=scale(c.k),ix=DS.indexOf(c.d);txt=`Steg ${c.d} i ${c.k[0]}-dur är ${r}.`;
+  why=`Skalan i ${c.k[0]}-dur är ${sc.join(', ')}. Steg ${c.d} börjar på ton nummer ${[1,2,3,4,5,6][ix]}, ${sc[ix]}${DEG[c.d][1]=='min'?', och är moll':''}.`;ref=MAIN}
+ const res=ok?(L.kind==3?'Alla rätt!':'Rätt!'):'Inte riktigt';
+ return`<p class="res" style="color:${ok?'var(--good)':'var(--bad)'}">${res}${R.gain?` <span class="lab">+${R.gain} XP${R.streak>=3?' · '+R.streak+' i rad!':''}</span>`:''}</p><p>${txt}</p><p class="why">${why}</p>
+ ${viz(L,c)}
+ ${cmp.length?`<div class="row">${cmp.map((x,i)=>`<button class="pl" data-a="cmp" data-v="${i}">Lyssna: ${x[0]}</button>`).join('')}</div>`:''}
+ ${ref?`<div><p class="lab" style="margin:4px 0">Jämför stegen i ${c.k[0]}-dur</p><div class="row">${ref.map(d=>`<button class="pl" data-a="ref" data-v="${d}">${d} · ${cname(c.k,d)}</button>`).join('')}</div></div>`:''}
+ <div class="row"><button class="go" data-a="next" id="nextb">${R.i>=N-1?'Se resultat':'Nästa fråga'}</button></div>`;
+}
+let CMP=[];
+function cmpOf(){const L=LES[R.li],c=R.cur;CMP=[];
+ if(L.kind==0)CMP=[[{t:0,n:tri(c.pc,'maj',c.inv),d:1.4}],[{t:0,n:tri(c.pc,'min',c.inv),d:1.4}]];
+ if(L.kind==1)CMP=[[I0(c),{t:.9,n:[tonic(c.k,c.d)],d:1.2}],[I0(c),{t:.9,n:[tonic(c.k,0)],d:1.2}]];
+ if(L.kind==2)CMP=[[I0(c),{t:.9,n:dch(c.k,R.ans,c.inv),d:1.3}],[I0(c),{t:.9,n:dch(c.k,c.d,c.inv),d:1.3}]];
+ if(L.kind==3)CMP=[chain(c.k,R.ans),chain(c.k,c.p)];
+ return CMP}
+function vDone(){
+ const r=R.res,L=LES[R.li],msg=['Inte riktigt där än – läs lektionen igen och lyssna på exemplen, sedan går det lättare.','En stjärna! Du har fått kläm på grunderna.','Två stjärnor – nästan perfekt.','Fullt hus! Du har verkligen lärt dig det här.'][r.st];
+ const better=r.pb!=null&&R.ok>r.pb?`<p class="news">Nytt personbästa: ${R.ok} av 8 (förut ${r.pb})</p>`:'';
+ $('done').innerHTML=`<p class="lab">Lektion ${R.li+1}: ${L.n}</p><p class="stars">${stars(r.st)}</p><h2>${R.ok} av ${N} rätt</h2><p>${msg}</p>
+ <p class="big" style="color:var(--accd);margin:10px 0">+${r.gain} XP</p>
+ ${better}${r.unl?`<p class="news">Ny lektion upplåst: ${LES[R.li+1].n}</p>`:''}${r.rankUp?`<p class="news">Du har nått en ny rang: ${RANKS[rankOf(P.xp)][1]}!</p>`:''}
+ <div style="max-width:420px;margin:16px auto;text-align:left" class="card">${rankBox()}</div>
+ <div class="row" style="justify-content:center">
+  ${r.unl||(r.st>=1&&R.li<LES.length-1)?`<button class="go" data-a="open" data-v="${R.li+1}">Till nästa lektion</button><button class="pl" data-a="start" data-v="${R.li}">Kör igen</button>`:`<button class="go" data-a="start" data-v="${R.li}">Kör igen</button><button class="pl" data-a="open" data-v="${R.li}">Läs lektionen</button>`}
+ </div>`;
+}
+function vFram(){
+ const h=P.hist,last=h.slice(-20),acc=a=>a.length?Math.round(a.reduce((s,x)=>s+x.ok,0)/a.reduce((s,x)=>s+x.n,0)*100):0;
+ const r10=h.slice(-10),p10=h.slice(-20,-10),trend=p10.length?acc(r10)-acc(p10):null;
+ const cal=Array.from({length:14},(_,i)=>{const d=new Date();d.setDate(d.getDate()-13+i);return P.days[dayKey(d)]?'f':''});
+ const pr=Object.entries(P.pairs).sort((a,b)=>b[1]-a[1]).slice(0,3);
+ $('v-framsteg').innerHTML=`
+ <div class="sheet"><div class="grid2"><div class="card">${rankBox()}</div>
+  <div class="figs">
+   <div><p class="lab" style="margin:0">Dagar i rad</p><p class="big" style="margin:4px 0 0">${dayStreak()}</p></div>
+   <div><p class="lab" style="margin:0">Rundor totalt</p><p class="big" style="margin:4px 0 0">${h.length}</p></div>
+   <div><p class="lab" style="margin:0">Träffsäkerhet, senaste 10</p><p class="big" style="margin:4px 0 0">${h.length?acc(r10)+' %':'–'}</p>${trend!=null?`<p class="lab" style="margin:4px 0 0;color:${trend>=0?'var(--good)':'var(--bad)'}">${trend>=0?'+':''}${trend} procentenheter mot rundorna innan</p>`:''}</div>
+  </div></div></div>
+ <div class="sheet"><h2>Din utveckling</h2>
+  ${last.length?`<p class="lab">Andel rätt i dina senaste ${last.length} rundor, äldst till vänster.</p><div class="cols">${last.map(x=>`<i class="${x.ok/x.n<.6?'lo':''}" style="height:${Math.max(3,x.ok/x.n*100)}%" title="${x.ok} av ${x.n}"></i>`).join('')}</div>`:'<p>Spela din första runda så börjar kurvan här.</p>'}
+  <h3 style="margin-top:18px">Senaste 14 dagarna</h3><div class="cal">${cal.map(c=>`<i class="${c}"></i>`).join('')}</div>
+ </div>
+ <div class="sheet"><div class="grid2">
+  <div><h3>Lektioner</h3>${LES.map(L=>`<div class="lrow"><span>${L.n}</span><span><span class="stars">${stars(P.stars[L.id])}</span> <span class="lab">${P.best[L.id]!=null?P.best[L.id]+'/8':''}</span></span></div>`).join('')}</div>
+  <div><h3>Säkerhet per steg</h3><p class="lab">Andel rätt för varje steg i lektion 3–6.</p>
+   ${MAIN.map(d=>{const t=P.tot[d]||0,e=P.err[d]||0,r=t?Math.round((t-e)/t*100):0;return`<div class="bar"><b>${d}</b><i><u style="width:${r}%"></u></i><span>${t?r+' %':'–'}</span></div>`}).join('')}
+   <h3 style="margin-top:16px">Vanligaste förväxlingar</h3>
+   ${pr.length?pr.map(([k,n])=>`<p style="margin:4px 0"><b>${k}</b> <span class="lab">· ${n} gånger</span></p>`).join('')+'<p class="lab" style="margin-top:6px">Spelet ger dig oftare de steg du missar.</p>':'<p class="lab">Inga förväxlingar ännu.</p>'}
+  </div></div></div>
+ <div class="sheet"><h3>Inställningar</h3>
+  <div class="row"><label for="inst2">Ljud</label><select id="inst2" class="pl"><option value="mix">Varierat</option><option value="piano">Piano</option><option value="gitarr">Gitarr</option><option value="orgel">Orgel</option></select></div>
+  <p class="lab" style="margin-top:12px">${ref&&ready?'Dina framsteg sparas i ditt konto, så de finns kvar på alla enheter där du är inloggad.':'Dina framsteg sparas i den här webbläsaren. När du är inloggad på claude.ai sparas de i ditt konto.'}</p>
+  ${UI.confirm?`<div id="confirm"><p><b>Vill du verkligen nollställa allt?</b> XP, stjärnor och historik försvinner.</p><div class="row"><button class="go" style="background:var(--bad);color:#fff;box-shadow:none" data-a="reset2">Ja, nollställ</button><button class="pl" data-a="reset0">Avbryt</button></div></div>`:'<button class="link" data-a="reset">Nollställ framsteg</button>'}
+ </div>`;
+ $('inst2').value=P.inst;
+}
+
+/* ---------- händelser ---------- */
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,v=b.dataset.v;
+ if(a=='tab'){UI.tab=v;if(v=='lar')UI.open=null;if(v=='ova'&&R&&R.done)R=null;setHash();render();scrollTo(0,0)}
+ else if(a=='open'){UI.tab='lar';UI.open=+v;if(R&&R.done)R=null;setHash();render();scrollTo(0,0)}
+ else if(a=='close'){UI.open=null;render()}
+ else if(a=='ex'){play(LES[UI.open].ex[+v][1]())}
+ else if(a=='start'){startRound(+v);scrollTo(0,0)}
+ else if(a=='play')playCur();
+ else if(a=='key')playCur('key');
+ else if(a=='ans')answer(v);
+ else if(a=='undo'){R.picks.pop();render()}
+ else if(a=='next'){next();scrollTo(0,0)}
+ else if(a=='quit'){R=null;render()}
+ else if(a=='hint')hint();
+ else if(a=='cmp'){const s=cmpOf()[+v];if(s)play(s,R.cur.inst)}
+ else if(a=='note')play([{t:0,n:[+v],d:1}]);
+ else if(a=='arp'){const ns=v.split(',').map(Number);play([...ns.map((m,i)=>({t:i*.55,n:[m],d:.5})),{t:ns.length*.55+.1,n:ns,d:1.3}],R&&R.cur?R.cur.inst:undefined)}
+ else if(a=='ref')play([I0(R.cur),{t:.9,n:dch(R.cur.k,v),d:1.2}],R.cur.inst);
+ else if(a=='reset'){UI.confirm=true;render()}
+ else if(a=='reset0'){UI.confirm=false;render()}
+ else if(a=='reset2'){const inst=P.inst;P=DEF();P.inst=inst;UI.confirm=false;R=null;save();render()}
+});
+function hint(){
+ const L=LES[R.li],c=R.cur,k=c.k;
+ if(L.kind==0){R.hint='Först dur, sedan moll, från samma ton. Vilket liknar ackordet mest?';play([{t:0,n:tri(c.pc,'maj',c.inv),d:1.1},{t:1.4,n:tri(c.pc,'min',c.inv),d:1.1}],c.inst)}
+ if(L.kind==1){R.hint='Så här låter hemma i den här tonarten: hemackordet och grundtonen.';play([I0(c),{t:.9,n:[tonic(k,0)],d:1.2}],c.inst)}
+ if(L.kind==2){R.hint='Alternativen i ordning: '+L.steps.join(', ')+'.';play(chain(k,L.steps,0,1.1),c.inst)}
+ if(L.kind==3){R.hint='De fyra ackorden i ordning: I, IV, V, vi.';play(chain(k,MAIN,0,1.1),c.inst)}
+ if(L.kind==4){R.hint=`Skalan i ${k[0]}-dur: ${scale(k).map((n,i)=>['I','ii','iii','IV','V','vi','vii'][i]+' = '+n).slice(0,6).join(', ')}. ii, iii och vi är moll.`}
+ render();
+}
+$('inst').addEventListener('change',e=>{P.inst=e.target.value;if(R&&R.cur&&!R.heard&&P.inst!='mix')R.cur.inst=P.inst;save()});
+document.addEventListener('change',e=>{if(e.target.id=='inst2'){P.inst=e.target.value;save()}});
+document.addEventListener('keydown',e=>{
+ if(UI.tab!='ova'||!R||R.done||e.target.tagName=='SELECT'||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.key==' '&&e.target.tagName!='BUTTON'){e.preventDefault();playCur()}
+ else if(/^[1-4]$/.test(e.key)){const o=optsOf(R.cur,LES[R.li])[+e.key-1];if(o)answer(o[0])}
+ else if(e.key=='Enter'&&e.target.tagName!='BUTTON'&&R.ans!=null)next();
+});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['hem','lar','ova','framsteg'].includes(h)&&h!=UI.tab){UI.tab=h;render()}});
+window.claude?.hot?.snapshot(()=>({UI,R}));
+const boot=d=>{if(d&&d.UI){UI=Object.assign(UI,d.UI);R=d.R||null}else{const h=location.hash.slice(1);if(['hem','lar','ova','framsteg'].includes(h))UI.tab=h}status();render()};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

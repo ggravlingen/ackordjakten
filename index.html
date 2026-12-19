@@ -38,6 +38,7 @@ p{margin:0 0 12px}
 header{padding-block:18px 10px}
 header .wrap{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
 #chip{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.22);border-radius:999px;padding:6px 14px 6px 8px;font-size:14px}
+@media(max-width:560px){#chip .sv{display:none}header{padding-block:12px 6px}}
 #chip b{background:var(--acc);color:var(--accink);border-radius:999px;padding:2px 10px;font-size:14px}
 #tabs{position:sticky;top:0;z-index:5;background:var(--bg);box-shadow:0 6px 14px rgba(0,0,0,.18)}
 #tabs .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding-block:8px}
@@ -175,7 +176,7 @@ display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 22px;align-items:
 <body>
 <header><div class="wrap">
   <h1>Ackordjakten</h1>
-  <div id="chip"><b id="rk">Nybörjare</b><span id="xpt">0 XP</span><span>Sparas i den här webbläsaren</span></div>
+  <div id="chip"><b id="rk">Nybörjare</b><span id="xpt">0 XP</span><span class="sv">Sparas i den här webbläsaren</span></div>
 </div></header>
 <nav id="tabs" aria-label="Flikar"><div class="wrap">
   <button data-a="tab" data-v="hem">Hem</button>
@@ -360,7 +361,7 @@ const rankOf=x=>{let i=0;RANKS.forEach((r,j)=>{if(x>=r[0])i=j});return i};
 const N=8,GOAL=3;
 
 /* ---------- sparade framsteg ---------- */
-const DEF=()=>({xp:0,stars:{},best:{},hist:[],days:{},err:{},tot:{},pairs:{},inst:'mix',u:0});
+const DEF=()=>({xp:0,stars:{},best:{},hist:[],days:{},err:{},tot:{},pairs:{},u:0});
 let P=DEF();
 try{const v=JSON.parse(localStorage.getItem('ackordjakten2')||'null');if(v&&typeof v=='object')P=Object.assign(DEF(),v)}catch(e){}
 const dayKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -384,14 +385,13 @@ function dayStreak(){let n=0,d=new Date();if(!P.days[dayKey(d)])d.setDate(d.getD
 
 /* ---------- frågor ---------- */
 function gen(L){
- const inst='piano';
- if(L.kind==0){const st=R&&R.stage!=null?R.stage:3;return{inst,pc:st<2?R.root:rnd(12),t:pick(['maj','min']),inv:st<3?0:rnd(3),arp:st==0,emph:st<2}}
+ if(L.kind==0){const st=R&&R.stage!=null?R.stage:3;return{pc:st<2?R.root:rnd(12),t:pick(['maj','min']),inv:st<3?0:rnd(3),arp:st==0,emph:st<2}}
  const k=pick(KEYS);
- if(L.kind==1)return{inst,k,d:Math.random()<.5?0:pick([2,4,5,7,9,11])};
- if(L.kind==2){const st=L.steps,w=st.map(d=>1+3*((P.err[d]||0)/((P.tot[d]||0)+2)));let r=Math.random()*w.reduce((a,b)=>a+b),i=0;while(i<st.length-1&&r>w[i]){r-=w[i];i++}return{inst,k,d:st[i],inv:rnd(3)}}
- if(L.kind==3)return{inst,k,p:Math.random()<.7?pick(PROGS).slice():Array.from({length:4},()=>pick(MAIN))};
+ if(L.kind==1)return{k,d:Math.random()<.5?0:pick([2,4,5,7,9,11])};
+ if(L.kind==2){const st=L.steps,w=st.map(d=>1+3*((P.err[d]||0)/((P.tot[d]||0)+2)));let r=Math.random()*w.reduce((a,b)=>a+b),i=0;while(i<st.length-1&&r>w[i]){r-=w[i];i++}return{k,d:st[i],inv:rnd(3)}}
+ if(L.kind==3)return{k,p:Math.random()<.7?pick(PROGS).slice():Array.from({length:4},()=>pick(MAIN))};
  const d=Math.random()<.8?pick(MAIN):pick(['ii','iii']),opts=shuf([cname(k,d),...shuf(DS.filter(x=>x!=d)).slice(0,3).map(x=>cname(k,x))]);
- return{inst,k,d,opts};
+ return{k,d,opts};
 }
 function seq(c,L,what){
  if(L.kind==0){const n=tri(c.pc,c.t,c.inv),A=c.emph?emph(n,c.pc):undefined;return c.arp?[...n.slice(1).map((m,i)=>({t:i*.5,n:[m],d:.45,a:c.emph?[thr(m,c.pc)?1.4:.7]:undefined})),{t:1.6,n,d:1.6,a:A}]:[{t:0,n,d:1.6,a:A}]}
@@ -410,7 +410,7 @@ const I0=c=>({t:0,n:dch(c.k,'I'),d:.8});
 function startRound(li,stage){const L=LES[li];R={li,i:0,ok:0,xp:0,streak:0,marks:[],cur:null,ans:null,picks:[],heard:L.kind==4,hint:null,done:false};
  if(L.kind==0){R.stage=stage!=null&&dmUnl(stage)?stage:dmCur();R.root=rnd(12)}
  R.cur=gen(L);UI.tab='ova';setHash();render();if(L.kind!=4)playCur()}
-function playCur(what){if(!R||R.done)return;const L=LES[R.li];play(seq(R.cur,L,what),R.cur.inst);if(what!='key'&&!R.heard){R.heard=true;render()}}
+function playCur(what){if(!R||R.done)return;const L=LES[R.li];play(seq(R.cur,L,what));if(what!='key'&&!R.heard){R.heard=true;render()}}
 function rec(t,g){P.tot[t]=(P.tot[t]||0)+1;if(g!==t){P.err[t]=(P.err[t]||0)+1;const k=[t,g].sort().join(' och ');P.pairs[k]=(P.pairs[k]||0)+1}}
 function answer(v){
  if(!R||R.done||R.ans!=null||!R.heard)return;const c=R.cur,L=LES[R.li];let ok,gain=0;
@@ -421,7 +421,7 @@ function answer(v){
  if(ok){R.ok++;R.streak++;if(R.streak>=3)gain+=2}else R.streak=0;
  R.xp+=gain;R.gain=gain;R.marks[R.i]=ok?'ok':'no';
  render();
- if(L.kind==4)play([I0(c),{t:.9,n:dch(c.k,c.d),d:1.3}],c.inst);
+ if(L.kind==4)play([I0(c),{t:.9,n:dch(c.k,c.d),d:1.3}]);
 }
 function next(){
  if(!R||R.ans==null)return;R.i++;
@@ -740,13 +740,13 @@ document.addEventListener('click',e=>{
  else if(a=='next'){next();scrollTo(0,0)}
  else if(a=='quit'){R=null;render()}
  else if(a=='hint')hint();
- else if(a=='cmp'){const s=cmpOf()[+v];if(s)play(s,R.cur.inst)}
+ else if(a=='cmp'){const s=cmpOf()[+v];if(s)play(s)}
  else if(a=='note')play([{t:0,n:[+v],d:1}]);
- else if(a=='arp'){const ns=v.split(',').map(Number);play([...ns.map((m,i)=>({t:i*.55,n:[m],d:.5})),{t:ns.length*.55+.1,n:ns,d:1.3}],R&&R.cur?R.cur.inst:undefined)}
- else if(a=='ref')play([I0(R.cur),{t:.9,n:dch(R.cur.k,v),d:1.2}],R.cur.inst);
+ else if(a=='arp'){const ns=v.split(',').map(Number);play([...ns.map((m,i)=>({t:i*.55,n:[m],d:.5})),{t:ns.length*.55+.1,n:ns,d:1.3}])}
+ else if(a=='ref')play([I0(R.cur),{t:.9,n:dch(R.cur.k,v),d:1.2}]);
  else if(a=='reset'){UI.confirm=true;render()}
  else if(a=='reset0'){UI.confirm=false;render()}
- else if(a=='reset2'){const inst=P.inst;P=DEF();P.inst=inst;UI.confirm=false;R=null;save();render()}
+ else if(a=='reset2'){P=DEF();UI.confirm=false;R=null;save();render()}
 });
 function hintSeq(){
  const L=LES[R.li],c=R.cur,k=c.k;
@@ -766,7 +766,7 @@ function hint(){
   if(L.kind==3)R.hint='De fyra ackorden i ordning: I, IV, V, vi.';
   if(L.kind==4)R.hint=`Skalan i ${k[0]}-dur: ${scale(k).map((n,i)=>['I','ii','iii','IV','V','vi','vii'][i]+' = '+n).slice(0,6).join(', ')}. ii, iii och vi är moll.`;
  }
- const sq=hintSeq();if(sq)play(sq,c.inst);
+ const sq=hintSeq();if(sq)play(sq);
  if(first)render();
 }
 document.addEventListener('keydown',e=>{

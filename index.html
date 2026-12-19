@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ackordjakten</title>
-<meta name="claude:search" content="Ackordjakten är en app för gehörsträning där man lär sig höra ackord steg för steg: dur och moll, grundton, stegen I, IV, V och vi, ackordföljder och att översätta steg till ackordnamn. Den har flikar för start, lektioner med ljudexempel, korta övningsrundor och framsteg med XP, rang, stjärnor och sparade resultat. Ljudet är inspelningar av en riktig flygel. Efter varje svar visar en pianoklaviatur grundton, ters och kvint i det man just hörde. Ser ut som en körsbärsröd gitarrförstärkare med en stor högtalare som spelknapp. Även känt som ear training, ackordigenkänning och funktionsgehör.">
+<meta name="claude:search" content="Ackordjakten är en app för gehörsträning där man lär sig höra ackord steg för steg: dur och moll, grundton, stegen I, IV, V och vi, ackordföljder och att översätta steg till ackordnamn. Den har flikar för start, lektioner med ljudexempel, korta övningsrundor och framsteg med XP, rang, stjärnor och sparade resultat. Ljudet är inspelningar av en riktig flygel. Efter varje svar visar en pianoklaviatur och ett notblad grundton, ters och kvint i det man just hörde. Ser ut som en körsbärsröd gitarrförstärkare med en stor högtalare som spelknapp. Även känt som ear training, ackordigenkänning och funktionsgehör.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Music&display=swap&text=%F0%9D%84%9E%F0%9D%84%A2%E2%99%AF%E2%99%AD" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#7a0e24,#2a0510);
@@ -117,6 +118,7 @@ display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 22px;align-items:
 #fb{background:var(--card);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
 #fb p{margin:0}
 .viz{background:var(--pan);border-radius:12px;padding:12px 12px 10px}
+.viz svg.staff{max-width:400px;margin-top:10px}
 .viz svg{width:100%;max-width:440px;display:block;margin:0 auto}
 .viz p{font-size:15px;margin:6px 0 0}
 .viz .row{margin-top:8px}
@@ -524,13 +526,41 @@ function kb(marks){
 const LET='CDEFGAB',LPC=[0,2,4,5,7,9,11];
 function spell(root,iv,ls){const li=(LET.indexOf(root[0])+ls)%7,rp=(LPC[LET.indexOf(root[0])]+(root[1]=='#'?1:root[1]=='b'?11:0))%12,tp=(rp+iv)%12,df=((tp-LPC[li])%12+12)%12;return LET[li]+({0:'',1:'#',2:'##',11:'b',10:'bb'}[df]??'')}
 const MINR=['C','C#','D','Eb','E','F','F#','G','G#','A','Bb','B'];
-function chordMarks(pc,t,notes,root){return notes.map(m=>{const iv=((m-pc)%12+12)%12,c=iv==0?'r':iv==7?'f':'t';return{m,c,l:{r:'Grundton',t:t=='maj'?'Stor ters':'Liten ters',f:'Kvint'}[c]+' '+spell(root,iv,{r:0,t:2,f:4}[c])}})}
+function chordMarks(pc,t,notes,root){return notes.map(m=>{const iv=((m-pc)%12+12)%12,c=iv==0?'r':iv==7?'f':'t',n=spell(root,iv,{r:0,t:2,f:4}[c]);return{m,c,n,l:{r:'Grundton',t:t=='maj'?'Stor ters':'Liten ters',f:'Kvint'}[c]+' '+n}})}
+/* notblad: ackord på ett notsystem med G- och F-klav */
+function nInfo(m,n){const a=n.slice(1),acc=(a.match(/#/g)||[]).length-(a.match(/b/g)||[]).length,nat=m-acc;return{d:(Math.floor(nat/12)-1)*7+LET.indexOf(n[0]),acc}}
+function staff(chords){
+ const s=14,tTop=58,tB=tTop+4*s,bTop=tB+4*s,bB=bTop+4*s,W=165,x0=58,vbW=x0+chords.length*W,H=bB+34;
+ const yOf=d=>d>=28?tB-(d-30)*s/2:bB-(d-18)*s/2,MF="font-family=\"'Noto Music',serif\"";
+ let g='';
+ for(let i=0;i<5;i++)g+=`<line x1="8" x2="${vbW-6}" y1="${tTop+i*s}" y2="${tTop+i*s}"/><line x1="8" x2="${vbW-6}" y1="${bTop+i*s}" y2="${bTop+i*s}"/>`;
+ g+=`<line x1="8" x2="8" y1="${tTop}" y2="${bB}" stroke-width="2"/><line x1="${vbW-6}" x2="${vbW-6}" y1="${tTop}" y2="${bB}"/>`;
+ let o=`<g stroke="var(--ink)" stroke-width="1.1">${g}</g><text x="14" y="${tB-s}" ${MF} font-size="${s*3.1}" fill="var(--ink)">\u{1D11E}</text><text x="15" y="${bTop+3*s}" ${MF} font-size="${s*3.1}" fill="var(--ink)">\u{1D122}</text>`;
+ chords.forEach((ch,ci)=>{const cx=x0+ci*W+34;let c='',led=new Set();
+  const ns=ch.marks.map(k=>({...k,...nInfo(k.m,k.n)})).sort((a,b)=>a.d-b.d);
+  ns.forEach(k=>{if(k.d>=28){for(let l=28;l>=k.d;l-=2)led.add(l);for(let l=40;l<=k.d;l+=2)led.add(l)}else{for(let l=16;l>=k.d;l-=2)led.add(l)}});
+  led.forEach(l=>c+=`<line x1="${cx-12}" x2="${cx+12}" y1="${yOf(l)}" y2="${yOf(l)}" stroke="var(--ink)" stroke-width="1.2"/>`);
+  let col=0;[...ns].reverse().forEach(k=>{const y=yOf(k.d);
+   if(k.acc){c+=`<text x="${cx-14-col*11}" y="${y+6}" ${MF} font-size="22" text-anchor="end" fill="var(--ink)">${k.acc>0?'\u266F':'\u266D'}</text>`;col=(col+1)%2}else col=0;
+   c+=`<ellipse cx="${cx}" cy="${y}" rx="8.6" ry="6.2" transform="rotate(-20 ${cx} ${y})" fill="${COL[k.c]}" stroke="#1b1b22" stroke-width="2"/>`;
+   c+=`<text x="${cx+16}" y="${y+4.5}" font-size="14" font-weight="700" fill="var(--ink)" stroke="var(--pan)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${k.n} <tspan font-weight="400" fill="var(--mut)">${{r:'grundton',t:'ters',f:'kvint'}[k.c]}</tspan></text>`});
+  c+=`<text x="${cx+20}" y="20" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">${ch.label}</text>`;
+  o+=`<g opacity="${ch.faded?.5:1}">${c}</g>`});
+ return`<svg class="staff" viewBox="0 0 ${vbW} ${H}" role="img" aria-label="Notblad: ${chords.map(ch=>ch.label+', '+ch.marks.map(k=>k.n).join(' ')).join('; ')}">${o}</svg>`;
+}
+function pairStaff(pc,t,ns,root,heardLabel){
+ const mk=chordMarks(pc,t,ns,root),ot=t=='maj'?'min':'maj',th=mk.find(x=>x.c=='t');
+ const ns2=ns.map(m=>m==th.m?(t=='maj'?m-1:m+1):m),mk2=chordMarks(pc,ot,ns2,root),th2=mk2.find(x=>x.c=='t');
+ const nmT=x=>`${root}-${x=='maj'?'dur':'moll'}`;
+ return{svg:staff([{marks:mk,label:heardLabel||nmT(t)},{marks:mk2,label:nmT(ot),faded:!!heardLabel}]),txt:`På notbladet: tersen ${th.n} i ${nmT(t)} blir ${th2.n} i ${nmT(ot)}. Grundtonen och kvinten står kvar.`};
+}
 const arp=ns=>`<button class="pl" data-a="arp" data-v="${ns.join(',')}">Spela tonerna en och en</button>`;
 const steps=t=>t=='maj'?'Grundton, sedan 4 halvtonsteg upp till den stora tersen och 3 till kvinten.':'Grundton, sedan bara 3 halvtonsteg upp till den lilla tersen och 4 till kvinten.';
 function viz(L,c){
  if(L.kind==0){const ns=tri(c.pc,c.t,c.inv).slice(1),mk=chordMarks(c.pc,c.t,ns,(c.t=='min'?MINR:NM)[c.pc]),th=mk.find(x=>x.c=='t');
   mk.push({m:c.t=='maj'?th.m-1:th.m+1,c:'g',l:c.t=='maj'?'moll-tersen':'dur-tersen'});
-  return`<div class="viz">${kb(mk)}<p><b>${(c.t=='min'?MINR:NM)[c.pc]}-${c.t=='maj'?'dur':'moll'}:</b> ${steps(c.t)} Den streckade ringen visar var tersen hade legat i ${c.t=='maj'?'moll – ett halvt tonsteg lägre':'dur – ett halvt tonsteg högre'}. Det är hela skillnaden.</p><div class="row">${arp(ns)}</div></div>`}
+  const root=(c.t=='min'?MINR:NM)[c.pc],ps=pairStaff(c.pc,c.t,ns,root,`Du hörde: ${root}-${c.t=='maj'?'dur':'moll'}`);
+  return`<div class="viz">${kb(mk)}<p><b>${root}-${c.t=='maj'?'dur':'moll'}:</b> ${steps(c.t)} Den streckade ringen visar var tersen hade legat i ${c.t=='maj'?'moll – ett halvt tonsteg lägre':'dur – ett halvt tonsteg högre'}. Det är hela skillnaden.</p>${ps.svg}<p>${ps.txt}</p><div class="row">${arp(ns)}<button class="pl" data-a="arp" data-v="${ns.map(m=>m==th.m?(c.t=='maj'?m-1:m+1):m).join(',')}">Spela ${root}-${c.t=='maj'?'moll':'dur'}</button></div></div>`}
  const nm=c.k[2]?FL:SH;
  if(L.kind==1){const m0=tonic(c.k,0),mp=tonic(c.k,c.d);const mk=c.d==0?[{m:m0,c:'r',l:'Grundton '+nm[m0%12]}]:[{m:m0,c:'r',l:'Grundton '+nm[m0%12]},{m:mp,c:'p',l:DEGN[c.d][0].toUpperCase()+DEGN[c.d].slice(1)+' '+nm[mp%12]}];
   return`<div class="viz">${kb(mk)}<p>${c.d==0?`Tonen var grundtonen ${nm[m0%12]}, hemmet i ${c.k[0]}-dur.`:`Tonen låg ${c.d} halvtonsteg ovanför grundtonen ${nm[m0%12]}. Hem hade varit den gula tangenten.`}</p><div class="row">${arp(c.d==0?[m0]:[mp,m0])}</div></div>`}
@@ -543,7 +573,8 @@ function viz(L,c){
 function lessonViz(){
  const one=t=>{const ns=tri(0,t,0).slice(1),mk=chordMarks(0,t,ns,'C'),th=mk.find(x=>x.c=='t');mk.push({m:t=='maj'?th.m-1:th.m+1,c:'g',l:t=='maj'?'moll-tersen':'dur-tersen'});
   return`<div class="viz"><h3>C-${t=='maj'?'dur':'moll'}</h3>${kb(mk)}<p>${steps(t)}</p><div class="row">${arp(ns)}</div></div>`};
- return`<h3 style="margin-top:18px">Se skillnaden</h3><div class="vz2">${one('maj')}${one('min')}</div>`;
+ const ps=pairStaff(0,'maj',tri(0,'maj',0).slice(1),'C');
+ return`<h3 style="margin-top:18px">Se skillnaden</h3><div class="vz2">${one('maj')}${one('min')}</div><div class="viz"><h3>På notbladet</h3>${ps.svg}<p>${ps.txt} I noter syns det som ett ♭ framför tersen.</p></div>`;
 }
 function fbHtml(L,c){
  let ok,txt,why,cmp=[],ref='';

@@ -502,7 +502,7 @@ function vOva(){
  $('ans').innerHTML=optsOf(c,L).map(([v,t,s],i)=>{let cl='';if(answered&&L.kind!=3){if(v==right)cl='ok';else if(v==R.ans)cl='no'}
   return`<button class="${cl}" data-a="ans" data-v="${v}" ${(!R.heard||answered)?'disabled':''}><big>${t}</big><small>${i+1}${s?' · '+s:''}</small></button>`}).join('');
  const ht=$('htxt');ht.hidden=!R.hint;ht.textContent=R.hint||'';
- $('tools').innerHTML=answered?'':`${R.heard?`<button class="pl" data-a="hint" ${R.hint?'disabled':''}>Ledtråd (halva poängen)</button>`:''}${L.kind==3&&R.picks.length?'<button class="pl" data-a="undo">Ångra senaste</button>':''}`;
+ $('tools').innerHTML=answered?'':`${R.heard?`${!R.hint?'<button class="pl" data-a="hint">Ledtråd (halva poängen)</button>':hintSeq()?'<button class="pl" data-a="hint">Spela ledtråden igen</button>':''}`:''}${L.kind==3&&R.picks.length?'<button class="pl" data-a="undo">Ångra senaste</button>':''}`;
  const fb=$('fb');fb.hidden=!answered;if(answered)fb.innerHTML=fbHtml(L,c);
 }
 /* ---------- visualisering ---------- */
@@ -672,14 +672,26 @@ document.addEventListener('click',e=>{
  else if(a=='reset0'){UI.confirm=false;render()}
  else if(a=='reset2'){const inst=P.inst;P=DEF();P.inst=inst;UI.confirm=false;R=null;save();render()}
 });
-function hint(){
+function hintSeq(){
  const L=LES[R.li],c=R.cur,k=c.k;
- if(L.kind==0){R.hint='Först dur, sedan moll, från samma ton. Lyssna på den mittersta tonen. Vilket liknar ackordet mest?';play([{t:0,n:tri(c.pc,'maj',c.inv),d:1.1},{t:1.4,n:tri(c.pc,'min',c.inv),d:1.1}],c.inst)}
- if(L.kind==1){R.hint='Så här låter hemma i den här tonarten: hemackordet och grundtonen.';play([I0(c),{t:.9,n:[tonic(k,0)],d:1.2}],c.inst)}
- if(L.kind==2){R.hint='Alternativen i ordning: '+L.steps.join(', ')+'.';play(chain(k,L.steps,0,1.1),c.inst)}
- if(L.kind==3){R.hint='De fyra ackorden i ordning: I, IV, V, vi.';play(chain(k,MAIN,0,1.1),c.inst)}
- if(L.kind==4){R.hint=`Skalan i ${k[0]}-dur: ${scale(k).map((n,i)=>['I','ii','iii','IV','V','vi','vii'][i]+' = '+n).slice(0,6).join(', ')}. ii, iii och vi är moll.`}
- render();
+ if(L.kind==0)return[{t:0,n:tri(c.pc,'maj',c.inv),d:1.1},{t:1.4,n:tri(c.pc,'min',c.inv),d:1.1}];
+ if(L.kind==1)return[I0(c),{t:.9,n:[tonic(k,0)],d:1.2}];
+ if(L.kind==2)return chain(k,L.steps,0,1.1);
+ if(L.kind==3)return chain(k,MAIN,0,1.1);
+ return null;
+}
+function hint(){
+ const L=LES[R.li],c=R.cur,k=c.k,first=!R.hint;
+ // poängen halveras bara första gången; sedan kan ledtråden spelas hur många gånger som helst
+ if(first){
+  if(L.kind==0)R.hint='Först dur, sedan moll, från samma ton. Lyssna på den mittersta tonen. Vilket liknar ackordet mest?';
+  if(L.kind==1)R.hint='Så här låter hemma i den här tonarten: hemackordet och grundtonen.';
+  if(L.kind==2)R.hint='Alternativen i ordning: '+L.steps.join(', ')+'.';
+  if(L.kind==3)R.hint='De fyra ackorden i ordning: I, IV, V, vi.';
+  if(L.kind==4)R.hint=`Skalan i ${k[0]}-dur: ${scale(k).map((n,i)=>['I','ii','iii','IV','V','vi','vii'][i]+' = '+n).slice(0,6).join(', ')}. ii, iii och vi är moll.`;
+ }
+ const sq=hintSeq();if(sq)play(sq,c.inst);
+ if(first)render();
 }
 document.addEventListener('keydown',e=>{
  if(UI.tab!='ova'||!R||R.done||e.target.tagName=='SELECT'||e.metaKey||e.ctrlKey||e.altKey)return;

@@ -23,17 +23,17 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # Hela historiken behövs för att räkna fram versionsnumret.
           fetch-depth: 0
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
       - name: Samla ihop sidan
-        # Bara appen och pianoljuden publiceras, inte README eller CLAUDE.md.
+        # Bara appen, pianoljuden och det som behövs för att installera den publiceras, inte README eller CLAUDE.md.
         run: |
           mkdir _site
-          cp index.html _site/
-          cp -r piano _site/
+          cp index.html manifest.webmanifest sw.js _site/
+          cp -r piano icons _site/
       - name: Sätt versionsnummer och datum
         # Version yyyy.m.v: år, månad och löpnummer för ändringar i main den månaden.
         # Datumet är när den senaste ändringen kom in i main, i svensk tid.
@@ -48,8 +48,8 @@ jobs:
           sed -i "s/__VERSION__/$VERSION/g; s/__UPDATED__/$DATE/g" _site/index.html
           grep -q "data-v=\"$VERSION\"" _site/index.html
           echo "Version $VERSION, senast ändrad $DATE"
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

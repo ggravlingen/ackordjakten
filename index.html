@@ -152,7 +152,7 @@ display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 22px;align-items:
 <body>
 <header><div class="wrap">
   <h1>Ackordjakten</h1>
-  <div id="chip"><b id="rk">Nybörjare</b><span id="xpt">0 XP</span><span id="sv" class="sv">Sparas på den här enheten</span></div>
+  <div id="chip"><b id="rk">Nybörjare</b><span id="xpt">0 XP</span><span>Sparas i den här webbläsaren</span></div>
 </div></header>
 <nav id="tabs" aria-label="Flikar"><div class="wrap">
   <button data-a="tab" data-v="hem">Hem</button>
@@ -284,9 +284,9 @@ function say(t){const h=$('hint');if(h)h.textContent=t}
 const LES=[
 {id:'durmoll',n:'Dur eller moll',lead:'Grunden i allt: ljust eller mörkt.',kind:0,
  q:'Låter ackordet dur eller moll?',
- learn:['Ett ackord är tre toner som klingar samtidigt. Det första du ska lära dig höra är om ackordet är <b>dur</b> eller <b>moll</b>.','Dur låter ljust, öppet och stabilt. Moll låter mörkare, mjukare eller vemodigt. Skillnaden är en enda ton, tersen, som ligger ett halvt tonsteg lägre i moll.','Lyssna på exemplen några gånger. Säg tyst "glad" eller "ledsen" för dig själv innan du svarar.'],
+ learn:['Ett ackord är tre toner som klingar samtidigt. Det första du ska lära dig höra är om ackordet är <b>dur</b> eller <b>moll</b>.','Dur låter ljust, öppet och stabilt. Moll låter mörkare, mjukare eller vemodigt. Skillnaden är en enda ton, tersen, som ligger ett halvt tonsteg lägre i moll.','Lyssna efter <b>tersen</b>, den mittersta tonen, och inte på hela klangen. Sjung gärna tonerna nedifrån: dur låter som do–mi–so, med ett stort steg upp till tersen. Moll låter som la–do–mi, med ett mindre steg.','Övningen har fyra steg som blir svårare och svårare. Börja med steg 1, där tonerna spelas en och en. Du går vidare när du får minst 7 av 8 rätt, så att du vet att det inte är tur.'],
  ex:[['C-dur',()=>[{t:0,n:tri(0,'maj',0),d:1.4}]],['C-moll',()=>[{t:0,n:tri(0,'min',0),d:1.4}]],['A-dur',()=>[{t:0,n:tri(9,'maj',0),d:1.4}]],['A-moll',()=>[{t:0,n:tri(9,'min',0),d:1.4}]],['C-dur och sedan C-moll',()=>[{t:0,n:tri(0,'maj',0),d:1.1},{t:1.3,n:tri(0,'min',0),d:1.3}]]],
- knep:'Fastnar du kan du trycka på Ledtråd i övningen. Då hör du både dur och moll från samma ton.'},
+ knep:'Fungerar inte "glad och ledsen" för dig? Prova "ljust och mörkt" eller "öppet och stängt", välj de ord som stämmer och håll fast vid dem. Är du osäker, tryck på Ledtråd i stället för att gissa: då hör du dur och moll från samma ton och kan jämföra.'},
 {id:'hem',n:'Hitta hem',lead:'Hör tonen där låten vilar.',kind:1,
  q:'Är den sista tonen hemma, alltså tonartens grundton?',
  learn:['Varje låt har ett hem: tonartens <b>grundton</b>. Där känns melodin färdig, och det är ofta den sista tonen i en låt.','För att ta ut ackord hittar du först hem. Alla andra ackord hör du sedan i förhållande till hemmet.','I övningen visar fyra ackord tonarten. Sedan kommer en ensam ton. Fråga dig: kan låten sluta här?'],
@@ -327,28 +327,21 @@ const N=8,GOAL=3;
 const DEF=()=>({xp:0,stars:{},best:{},hist:[],days:{},err:{},tot:{},pairs:{},inst:'mix',u:0});
 let P=DEF();
 try{const v=JSON.parse(localStorage.getItem('ackordjakten2')||'null');if(v&&typeof v=='object')P=Object.assign(DEF(),v)}catch(e){}
-let ref=null,ready=false,writing=Promise.resolve(),wt=0;
 const dayKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-function save(){P.u=Date.now();try{localStorage.setItem('ackordjakten2',JSON.stringify(P))}catch(e){}push()}
-function push(){if(!ref||!ready)return;clearTimeout(wt);wt=setTimeout(()=>{const data=JSON.parse(JSON.stringify(P));writing=writing.then(()=>ref.set(data)).then(()=>status('ok')).catch(()=>status('fel'))},700)}
-function status(s){$('sv').textContent=s=='ok'?'Sparat i ditt konto':s=='fel'?'Kunde inte spara i kontot, sparas på enheten':'Sparas på den här enheten'}
-(async()=>{try{
- const use=n=>window.claude&&window.claude.use?window.claude.use(n):Promise.resolve(null);
- const [db,user]=await Promise.all([use('db'),use('user')]);if(!db||!user)return;
- const id=await user.id();if(!id)return;
- ref=db.doc('data/users/'+id+'/progress');
- ref.onSnapshot(snap=>{
-  if(!snap.exists&&snap.metadata&&snap.metadata.fromCache)return;
-  const first=!ready;ready=true;
-  if(snap.exists){const r=snap.data();if((r.u||0)>(P.u||0)){P=Object.assign(DEF(),JSON.parse(JSON.stringify(r)));try{localStorage.setItem('ackordjakten2',JSON.stringify(P))}catch(e){}if(!R||R.done)render()}else if(first&&(P.u||0)>(r.u||0))push()}
-  else if(first&&P.u)push();
-  status('ok');
- },()=>status('fel'));
-}catch(e){}})();
+function save(){P.u=Date.now();try{localStorage.setItem('ackordjakten2',JSON.stringify(P))}catch(e){}}
 
 /* ---------- tillstånd ---------- */
 let UI={tab:'hem',open:null,confirm:false};let R=null;
 const unlocked=i=>i==0||(P.stars[LES[i-1].id]||0)>=1;
+/* svårighetssteg i lektion 1 (dur eller moll) */
+const DMS=[
+ {n:'Brutet ackord',d:'Tonerna spelas en och en innan de klingar ihop. Samma grundton hela rundan.'},
+ {n:'Samma grundton',d:'Ackordet klingar direkt, men grundtonen är densamma hela rundan. Bara tersen ändras.'},
+ {n:'Grundläge',d:'Ny grundton varje gång, men grundtonen ligger alltid längst ner.'},
+ {n:'Allt slumpat',d:'Ny grundton och tonerna i olika ordning, som i riktig musik.'}];
+const dmStars=i=>P.stars['durmoll:'+i]||0;
+const dmUnl=i=>i==0||dmStars(i-1)>=2||(P.stars.durmoll||0)>=1;
+const dmCur=()=>{for(let i=0;i<DMS.length;i++)if(dmUnl(i)&&dmStars(i)<2)return i;return DMS.length-1};
 const nextLesson=()=>{for(let i=0;i<LES.length;i++)if(!(P.stars[LES[i].id]>=1))return i;return LES.length-1};
 const today=()=>P.days[dayKey(new Date())]||0;
 function dayStreak(){let n=0,d=new Date();if(!P.days[dayKey(d)])d.setDate(d.getDate()-1);while(P.days[dayKey(d)]){n++;d.setDate(d.getDate()-1)}return n}
@@ -356,7 +349,7 @@ function dayStreak(){let n=0,d=new Date();if(!P.days[dayKey(d)])d.setDate(d.getD
 /* ---------- frågor ---------- */
 function gen(L){
  const inst='piano';
- if(L.kind==0)return{inst,pc:rnd(12),t:pick(['maj','min']),inv:rnd(3)};
+ if(L.kind==0){const st=R&&R.stage!=null?R.stage:3;return{inst,pc:st<2?R.root:rnd(12),t:pick(['maj','min']),inv:st<3?0:rnd(3),arp:st==0}}
  const k=pick(KEYS);
  if(L.kind==1)return{inst,k,d:Math.random()<.5?0:pick([2,4,5,7,9,11])};
  if(L.kind==2){const st=L.steps,w=st.map(d=>1+3*((P.err[d]||0)/((P.tot[d]||0)+2)));let r=Math.random()*w.reduce((a,b)=>a+b),i=0;while(i<st.length-1&&r>w[i]){r-=w[i];i++}return{inst,k,d:st[i],inv:rnd(3)}}
@@ -365,7 +358,7 @@ function gen(L){
  return{inst,k,d,opts};
 }
 function seq(c,L,what){
- if(L.kind==0)return[{t:0,n:tri(c.pc,c.t,c.inv),d:1.6}];
+ if(L.kind==0){const n=tri(c.pc,c.t,c.inv);return c.arp?[...n.slice(1).map((m,i)=>({t:i*.5,n:[m],d:.45})),{t:1.6,n,d:1.6}]:[{t:0,n,d:1.6}]}
  const ev=cad(c.k);if(what=='key')return ev;
  if(L.kind==1)ev.push({t:2.9,n:[tonic(c.k,c.d)],d:1.4});
  if(L.kind==2||L.kind==4)ev.push({t:2.9,n:dch(c.k,c.d,c.inv||0),d:1.6});
@@ -378,7 +371,9 @@ const qText=(c,L)=>L.kind==4?`I ${c.k[0]}-dur – vilket ackord är steg ${c.d}?
 const I0=c=>({t:0,n:dch(c.k,'I'),d:.8});
 
 /* ---------- runda ---------- */
-function startRound(li){const L=LES[li];R={li,i:0,ok:0,xp:0,streak:0,marks:[],cur:gen(L),ans:null,picks:[],heard:L.kind==4,hint:null,done:false};UI.tab='ova';setHash();render();if(L.kind!=4)playCur()}
+function startRound(li,stage){const L=LES[li];R={li,i:0,ok:0,xp:0,streak:0,marks:[],cur:null,ans:null,picks:[],heard:L.kind==4,hint:null,done:false};
+ if(L.kind==0){R.stage=stage!=null&&dmUnl(stage)?stage:dmCur();R.root=rnd(12)}
+ R.cur=gen(L);UI.tab='ova';setHash();render();if(L.kind!=4)playCur()}
 function playCur(what){if(!R||R.done)return;const L=LES[R.li];play(seq(R.cur,L,what),R.cur.inst);if(what!='key'&&!R.heard){R.heard=true;render()}}
 function rec(t,g){P.tot[t]=(P.tot[t]||0)+1;if(g!==t){P.err[t]=(P.err[t]||0)+1;const k=[t,g].sort().join(' och ');P.pairs[k]=(P.pairs[k]||0)+1}}
 function answer(v){
@@ -398,11 +393,14 @@ function next(){
  const L=LES[R.li];R.cur=gen(L);R.ans=null;R.picks=[];R.heard=L.kind==4;R.hint=null;render();if(L.kind!=4)playCur();
 }
 function finish(){
- const L=LES[R.li],st=R.ok==N?3:R.ok>=N-1?2:R.ok>=5?1:0,bonus=st*5,ps=P.stars[L.id]||0,pb=P.best[L.id],rb=rankOf(P.xp);
- P.xp+=R.xp+bonus;P.stars[L.id]=Math.max(ps,st);P.best[L.id]=Math.max(pb||0,R.ok);
+ const L=LES[R.li],st=R.ok==N?3:R.ok>=N-1?2:R.ok>=5?1:0,bonus=st*5,ps=P.stars[L.id]||0,rb=rankOf(P.xp),stg=L.kind==0?R.stage:null,key=stg!=null?'durmoll:'+stg:L.id,pb=P.best[key];
+ const pss=stg!=null?dmStars(stg):0;
+ P.xp+=R.xp+bonus;P.best[key]=Math.max(pb||0,R.ok);
+ if(stg!=null){P.stars[key]=Math.max(pss,st);if(stg==DMS.length-1){P.stars[L.id]=Math.max(ps,st);P.best[L.id]=Math.max(P.best[L.id]||0,R.ok)}}
+ else P.stars[L.id]=Math.max(ps,st);
  P.hist.push({t:Date.now(),l:L.id,ok:R.ok,n:N,xp:R.xp+bonus});if(P.hist.length>200)P.hist=P.hist.slice(-200);
  const dk=dayKey(new Date());P.days[dk]=(P.days[dk]||0)+1;
- R.done=true;R.res={st,bonus,gain:R.xp+bonus,pb,unl:st>=1&&ps<1&&R.li<LES.length-1,rankUp:rankOf(P.xp)>rb};
+ R.done=true;R.res={st,bonus,gain:R.xp+bonus,pb,unl:(P.stars[L.id]||0)>=1&&ps<1&&R.li<LES.length-1,rankUp:rankOf(P.xp)>rb,stg,stUnl:stg!=null&&stg<DMS.length-1&&st>=2&&pss<2&&!((P.stars.durmoll||0)>=1&&ps>=1)};
  save();render();
 }
 
@@ -427,7 +425,7 @@ function vHem(){
    <p>${fresh?'Du går igenom sju korta lektioner. I varje lektion lyssnar du på exempel och övar sedan i en runda på åtta frågor. Till slut kan du höra ackorden i en låt och spela dem.':`Du har tränat ${ds>0?ds+' dag'+(ds>1?'ar':'')+' i rad':'tidigare'}. Fortsätt där du slutade.`}</p>
    <div class="card" style="margin:14px 0">
     <p class="lab" style="margin:0">Nästa steg · Lektion ${ni+1} av ${LES.length}</p>
-    <h3 style="margin:4px 0">${L.n}</h3><p style="margin:0 0 12px">${L.lead}</p>
+    <h3 style="margin:4px 0">${L.n}${L.kind==0?` · steg ${dmCur()+1} av ${DMS.length}: ${DMS[dmCur()].n}`:''}</h3><p style="margin:0 0 12px">${L.kind==0?DMS[dmCur()].d:L.lead}</p>
     <div class="row"><button class="go" data-a="open" data-v="${ni}">${P.stars[L.id]?'Öva igen':'Börja lektionen'}</button>${P.hist.length?`<button class="pl" data-a="start" data-v="${ni}">Hoppa direkt till övningen</button>`:''}</div>
    </div>
   </div>
@@ -461,8 +459,9 @@ function vLar(){
    ${L.kind==0?lessonViz():''}
    <div class="knep"><b>Knep:</b> ${L.knep}</div>
    ${L.table?keyTable():''}
+   ${L.kind==0?stageList():''}
    <p class="lab" style="margin-top:16px">Mål: minst 5 av 8 rätt ger en stjärna och låser upp nästa lektion. 7 rätt ger två stjärnor, alla rätt ger tre.</p>
-   <div class="row"><button class="go" data-a="start" data-v="${i}">Öva nu</button>${i<LES.length-1&&unlocked(i+1)?`<button class="pl" data-a="open" data-v="${i+1}">Nästa lektion</button>`:''}</div>
+   <div class="row"><button class="go" data-a="start" data-v="${i}">${L.kind==0?`Öva steg ${dmCur()+1}: ${DMS[dmCur()].n}`:'Öva nu'}</button>${i<LES.length-1&&unlocked(i+1)?`<button class="pl" data-a="open" data-v="${i+1}">Nästa lektion</button>`:''}</div>
   </div>`;return}
  const ni=nextLesson();
  $('v-lar').innerHTML=`<div class="sheet"><h2>Lektioner</h2><p>Gå igenom dem i ordning. Varje lektion bygger på den förra.</p>
@@ -470,16 +469,19 @@ function vLar(){
    return`<button class="les ${s?'done':''} ${i==ni&&u?'next':''} ${u?'':'lock'}" data-a="open" data-v="${i}" ${u?'':'disabled'}>
     <span class="n">${i+1}</span><span><b>${L.n}</b><small>${u?L.lead:'Låses upp när du har en stjärna på lektion '+i}</small></span><span class="stars">${u?stars(s):'Låst'}</span></button>`}).join('')}</div></div>`;
 }
+function stageList(){const cur=dmCur();
+ return`<h3 style="margin-top:18px">Fyra steg</h3><p class="lab">7 av 8 rätt (två stjärnor) låser upp nästa steg. Stjärnorna på steg 4 räknas för hela lektionen.</p><div class="path">${DMS.map((d,i)=>{const u=dmUnl(i),s=dmStars(i);
+  return`<button class="les ${s>=2?'done':''} ${i==cur&&u?'next':''} ${u?'':'lock'}" data-a="start" data-v="0" data-s="${i}" ${u?'':'disabled'}><span class="n">${i+1}</span><span><b>${d.n}</b><small>${u?d.d:'Låses upp med 7 av 8 rätt på steg '+i}</small></span><span class="stars">${u?stars(s):'Låst'}</span></button>`}).join('')}</div>`}
 function vOva(){
  const g=$('game'),dn=$('done'),pk=$('pick');
  if(!R){g.hidden=true;dn.hidden=true;pk.hidden=false;
   pk.innerHTML=`<div class="sheet"><h2>Välj vad du vill öva</h2><p>Är du ny? Börja i fliken Lär dig, där varje lektion förklaras med ljudexempel.</p>
-  <div class="path">${LES.map((L,i)=>{const u=unlocked(i);return`<button class="les ${P.stars[L.id]?'done':''} ${u?'':'lock'}" data-a="start" data-v="${i}" ${u?'':'disabled'}><span class="n">${i+1}</span><span><b>${L.n}</b><small>${u?'Bästa resultat: '+(P.best[L.id]!=null?P.best[L.id]+' av 8':'inte spelad än'):'Låst'}</small></span><span class="stars">${u?stars(P.stars[L.id]):''}</span></button>`}).join('')}</div></div>`;return}
+  <div class="path">${LES.map((L,i)=>{const u=unlocked(i);return`<button class="les ${P.stars[L.id]?'done':''} ${u?'':'lock'}" data-a="start" data-v="${i}" ${u?'':'disabled'}><span class="n">${i+1}</span><span><b>${L.n}</b><small>${!u?'Låst':L.kind==0?`Nästa: steg ${dmCur()+1} av ${DMS.length}, ${DMS[dmCur()].n.toLowerCase()}`:'Bästa resultat: '+(P.best[L.id]!=null?P.best[L.id]+' av 8':'inte spelad än')}</small></span><span class="stars">${u?stars(P.stars[L.id]):''}</span></button>`}).join('')}</div></div>`;return}
  pk.hidden=true;
  if(R.done){g.hidden=true;dn.hidden=false;vDone();return}
  g.hidden=false;dn.hidden=true;
  const L=LES[R.li],c=R.cur,answered=R.ans!=null,right=answered?rightOf(c,L):null;
- $('gname').textContent=`Lektion ${R.li+1}: ${L.n}`;
+ $('gname').textContent=`Lektion ${R.li+1}: ${L.n}`+(R.stage!=null?` · steg ${R.stage+1}: ${DMS[R.stage].n}`:'');
  $('dots').innerHTML=Array.from({length:N},(_,i)=>`<i class="${R.marks[i]||''} ${i==R.i?'cur':''}" aria-hidden="true"></i>`).join('')+`<span class="lab" style="margin-left:6px">${R.i+1} av ${N}</span>`;
  $('qtxt').textContent=qText(c,L);
  $('keyb').hidden=L.kind==0;
@@ -568,12 +570,13 @@ function cmpOf(){const L=LES[R.li],c=R.cur;CMP=[];
 function vDone(){
  const r=R.res,L=LES[R.li],msg=['Inte riktigt där än – läs lektionen igen och lyssna på exemplen, sedan går det lättare.','En stjärna! Du har fått kläm på grunderna.','Två stjärnor – nästan perfekt.','Fullt hus! Du har verkligen lärt dig det här.'][r.st];
  const better=r.pb!=null&&R.ok>r.pb?`<p class="news">Nytt personbästa: ${R.ok} av 8 (förut ${r.pb})</p>`:'';
- $('done').innerHTML=`<p class="lab">Lektion ${R.li+1}: ${L.n}</p><p class="stars">${stars(r.st)}</p><h2>${R.ok} av ${N} rätt</h2><p>${msg}</p>
+ const sb=r.stg!=null&&r.stg<DMS.length-1&&dmUnl(r.stg+1);
+ $('done').innerHTML=`<p class="lab">Lektion ${R.li+1}: ${L.n}${r.stg!=null?` · steg ${r.stg+1}: ${DMS[r.stg].n}`:''}</p><p class="stars">${stars(r.st)}</p><h2>${R.ok} av ${N} rätt</h2><p>${msg}</p>
  <p class="big" style="color:var(--accd);margin:10px 0">+${r.gain} XP</p>
- ${better}${r.unl?`<p class="news">Ny lektion upplåst: ${LES[R.li+1].n}</p>`:''}${r.rankUp?`<p class="news">Du har nått en ny rang: ${RANKS[rankOf(P.xp)][1]}!</p>`:''}
+ ${better}${r.stUnl?`<p class="news">Nytt steg upplåst: ${DMS[r.stg+1].n}</p>`:''}${r.stg!=null&&r.stg<DMS.length-1&&r.st<2?`<p>Sikta på 7 av 8 rätt för att gå vidare till nästa steg.</p>`:''}${r.unl?`<p class="news">Ny lektion upplåst: ${LES[R.li+1].n}</p>`:''}${r.rankUp?`<p class="news">Du har nått en ny rang: ${RANKS[rankOf(P.xp)][1]}!</p>`:''}
  <div style="max-width:420px;margin:16px auto;text-align:left" class="card">${rankBox()}</div>
  <div class="row" style="justify-content:center">
-  ${r.unl||(r.st>=1&&R.li<LES.length-1)?`<button class="go" data-a="open" data-v="${R.li+1}">Till nästa lektion</button><button class="pl" data-a="start" data-v="${R.li}">Kör igen</button>`:`<button class="go" data-a="start" data-v="${R.li}">Kör igen</button><button class="pl" data-a="open" data-v="${R.li}">Läs lektionen</button>`}
+  ${sb&&r.st>=2?`<button class="go" data-a="start" data-v="0" data-s="${r.stg+1}">Till steg ${r.stg+2}: ${DMS[r.stg+1].n}</button><button class="pl" data-a="start" data-v="0" data-s="${r.stg}">Kör steget igen</button>`:r.stg!=null&&r.stg<DMS.length-1?`<button class="go" data-a="start" data-v="0" data-s="${r.stg}">Kör steget igen</button><button class="pl" data-a="open" data-v="0">Läs lektionen</button>`:r.unl||(r.st>=1&&R.li<LES.length-1)?`<button class="go" data-a="open" data-v="${R.li+1}">Till nästa lektion</button><button class="pl" data-a="start" data-v="${R.li}">Kör igen</button>`:`<button class="go" data-a="start" data-v="${R.li}">Kör igen</button><button class="pl" data-a="open" data-v="${R.li}">Läs lektionen</button>`}
  </div>`;
 }
 function vFram(){
@@ -600,7 +603,7 @@ function vFram(){
    ${pr.length?pr.map(([k,n])=>`<p style="margin:4px 0"><b>${k}</b> <span class="lab">· ${n} gånger</span></p>`).join('')+'<p class="lab" style="margin-top:6px">Spelet ger dig oftare de steg du missar.</p>':'<p class="lab">Inga förväxlingar ännu.</p>'}
   </div></div></div>
  <div class="sheet"><h3>Inställningar</h3>
-  <p class="lab">${ref&&ready?'Dina framsteg sparas i ditt konto, så de finns kvar på alla enheter där du är inloggad.':'Dina framsteg sparas i den här webbläsaren. När du är inloggad på claude.ai sparas de i ditt konto.'}</p>
+  <p class="lab">Dina framsteg sparas i den här webbläsaren. De följer inte med till andra enheter, och de försvinner om du rensar webbläsarens data.</p>
   ${UI.confirm?`<div id="confirm"><p><b>Vill du verkligen nollställa allt?</b> XP, stjärnor och historik försvinner.</p><div class="row"><button class="go" style="background:var(--bad);color:#fff;box-shadow:none" data-a="reset2">Ja, nollställ</button><button class="pl" data-a="reset0">Avbryt</button></div></div>`:'<button class="link" data-a="reset">Nollställ framsteg</button>'}
   <p class="lab" style="margin-top:12px">Pianoljud: <a href="https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html" style="color:inherit">Salamander Grand Piano</a> av Alexander Holm, licens <a href="https://creativecommons.org/licenses/by/3.0/" style="color:inherit">CC BY 3.0</a>.</p>
  </div>`;
@@ -613,7 +616,7 @@ document.addEventListener('click',e=>{
  else if(a=='open'){UI.tab='lar';UI.open=+v;if(R&&R.done)R=null;setHash();render();scrollTo(0,0)}
  else if(a=='close'){UI.open=null;render()}
  else if(a=='ex'){play(LES[UI.open].ex[+v][1]())}
- else if(a=='start'){startRound(+v);scrollTo(0,0)}
+ else if(a=='start'){startRound(+v,b.dataset.s!=null?+b.dataset.s:undefined);scrollTo(0,0)}
  else if(a=='play')playCur();
  else if(a=='key')playCur('key');
  else if(a=='ans')answer(v);
@@ -631,7 +634,7 @@ document.addEventListener('click',e=>{
 });
 function hint(){
  const L=LES[R.li],c=R.cur,k=c.k;
- if(L.kind==0){R.hint='Först dur, sedan moll, från samma ton. Vilket liknar ackordet mest?';play([{t:0,n:tri(c.pc,'maj',c.inv),d:1.1},{t:1.4,n:tri(c.pc,'min',c.inv),d:1.1}],c.inst)}
+ if(L.kind==0){R.hint='Först dur, sedan moll, från samma ton. Lyssna på den mittersta tonen. Vilket liknar ackordet mest?';play([{t:0,n:tri(c.pc,'maj',c.inv),d:1.1},{t:1.4,n:tri(c.pc,'min',c.inv),d:1.1}],c.inst)}
  if(L.kind==1){R.hint='Så här låter hemma i den här tonarten: hemackordet och grundtonen.';play([I0(c),{t:.9,n:[tonic(k,0)],d:1.2}],c.inst)}
  if(L.kind==2){R.hint='Alternativen i ordning: '+L.steps.join(', ')+'.';play(chain(k,L.steps,0,1.1),c.inst)}
  if(L.kind==3){R.hint='De fyra ackorden i ordning: I, IV, V, vi.';play(chain(k,MAIN,0,1.1),c.inst)}
@@ -645,9 +648,8 @@ document.addEventListener('keydown',e=>{
  else if(e.key=='Enter'&&e.target.tagName!='BUTTON'&&R.ans!=null)next();
 });
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['hem','lar','ova','framsteg'].includes(h)&&h!=UI.tab){UI.tab=h;render()}});
-window.claude?.hot?.snapshot(()=>({UI,R}));
-const boot=d=>{if(d&&d.UI){UI=Object.assign(UI,d.UI);R=d.R||null}else{const h=location.hash.slice(1);if(['hem','lar','ova','framsteg'].includes(h))UI.tab=h}status();render()};
-window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+{const h=location.hash.slice(1);if(['hem','lar','ova','framsteg'].includes(h))UI.tab=h}
+render();
 }
 </script>
 </body>

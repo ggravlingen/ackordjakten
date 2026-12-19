@@ -12,5 +12,5 @@ Ett gehörsträningsspel i en enda fil: `index.html` (HTML, CSS och JavaScript u
 
 - Gränssnittet är på svenska.
 - Ljudet är pianoinspelningar i `piano/` (Salamander Grand Piano, CC BY 3.0, krediteras i README och under Inställningar i appen). Använd bara pianoljud. Om filerna inte laddas faller koden tillbaka på ett enkelt syntetiskt ljud.
-- Framstegen sparas i `localStorage` under nyckeln `ackordjakten2`. Behåll nyckeln och formatet, eller konvertera gammal data, så att ingen tappar sina framsteg.
-- Sidan finns även som artifact på claude.ai, där den kan spara i användarens konto via `window.claude`. Koden faller tillbaka på `localStorage` när det saknas, som på GitHub Pages.
+- Framstegen sparas i `localStorage` under nyckeln `ackordjakten2`. Behåll nyckeln och formatet, eller konvertera gammal data, så att ingen tappar sina framsteg. Lektion 1 har fyra svårighetssteg som sparas som `stars['durmoll:0']` till `stars['durmoll:3']`; `stars.durmoll` är lektionens stjärnor och följer steg 4.
+- Appen finns bara på GitHub Pages. Det finns ingen server eller inloggning, så allt sparas lokalt i webbläsaren.

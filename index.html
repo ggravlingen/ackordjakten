@@ -152,7 +152,7 @@ display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 22px;align-items:
 <body>
 <header><div class="wrap">
   <h1>Ackordjakten</h1>
-  <div id="chip"><b id="rk">Nybörjare</b><span id="xpt">0 XP</span><span id="sv" class="sv">Sparas på den här enheten</span></div>
+  <div id="chip"><b id="rk">Nybörjare</b><span id="xpt">0 XP</span><span>Sparas i den här webbläsaren</span></div>
 </div></header>
 <nav id="tabs" aria-label="Flikar"><div class="wrap">
   <button data-a="tab" data-v="hem">Hem</button>
@@ -327,24 +327,8 @@ const N=8,GOAL=3;
 const DEF=()=>({xp:0,stars:{},best:{},hist:[],days:{},err:{},tot:{},pairs:{},inst:'mix',u:0});
 let P=DEF();
 try{const v=JSON.parse(localStorage.getItem('ackordjakten2')||'null');if(v&&typeof v=='object')P=Object.assign(DEF(),v)}catch(e){}
-let ref=null,ready=false,writing=Promise.resolve(),wt=0;
 const dayKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-function save(){P.u=Date.now();try{localStorage.setItem('ackordjakten2',JSON.stringify(P))}catch(e){}push()}
-function push(){if(!ref||!ready)return;clearTimeout(wt);wt=setTimeout(()=>{const data=JSON.parse(JSON.stringify(P));writing=writing.then(()=>ref.set(data)).then(()=>status('ok')).catch(()=>status('fel'))},700)}
-function status(s){$('sv').textContent=s=='ok'?'Sparat i ditt konto':s=='fel'?'Kunde inte spara i kontot, sparas på enheten':'Sparas på den här enheten'}
-(async()=>{try{
- const use=n=>window.claude&&window.claude.use?window.claude.use(n):Promise.resolve(null);
- const [db,user]=await Promise.all([use('db'),use('user')]);if(!db||!user)return;
- const id=await user.id();if(!id)return;
- ref=db.doc('data/users/'+id+'/progress');
- ref.onSnapshot(snap=>{
-  if(!snap.exists&&snap.metadata&&snap.metadata.fromCache)return;
-  const first=!ready;ready=true;
-  if(snap.exists){const r=snap.data();if((r.u||0)>(P.u||0)){P=Object.assign(DEF(),JSON.parse(JSON.stringify(r)));try{localStorage.setItem('ackordjakten2',JSON.stringify(P))}catch(e){}if(!R||R.done)render()}else if(first&&(P.u||0)>(r.u||0))push()}
-  else if(first&&P.u)push();
-  status('ok');
- },()=>status('fel'));
-}catch(e){}})();
+function save(){P.u=Date.now();try{localStorage.setItem('ackordjakten2',JSON.stringify(P))}catch(e){}}
 
 /* ---------- tillstånd ---------- */
 let UI={tab:'hem',open:null,confirm:false};let R=null;
@@ -600,7 +584,7 @@ function vFram(){
    ${pr.length?pr.map(([k,n])=>`<p style="margin:4px 0"><b>${k}</b> <span class="lab">· ${n} gånger</span></p>`).join('')+'<p class="lab" style="margin-top:6px">Spelet ger dig oftare de steg du missar.</p>':'<p class="lab">Inga förväxlingar ännu.</p>'}
   </div></div></div>
  <div class="sheet"><h3>Inställningar</h3>
-  <p class="lab">${ref&&ready?'Dina framsteg sparas i ditt konto, så de finns kvar på alla enheter där du är inloggad.':'Dina framsteg sparas i den här webbläsaren. När du är inloggad på claude.ai sparas de i ditt konto.'}</p>
+  <p class="lab">Dina framsteg sparas i den här webbläsaren. De följer inte med till andra enheter, och de försvinner om du rensar webbläsarens data.</p>
   ${UI.confirm?`<div id="confirm"><p><b>Vill du verkligen nollställa allt?</b> XP, stjärnor och historik försvinner.</p><div class="row"><button class="go" style="background:var(--bad);color:#fff;box-shadow:none" data-a="reset2">Ja, nollställ</button><button class="pl" data-a="reset0">Avbryt</button></div></div>`:'<button class="link" data-a="reset">Nollställ framsteg</button>'}
   <p class="lab" style="margin-top:12px">Pianoljud: <a href="https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html" style="color:inherit">Salamander Grand Piano</a> av Alexander Holm, licens <a href="https://creativecommons.org/licenses/by/3.0/" style="color:inherit">CC BY 3.0</a>.</p>
  </div>`;
@@ -645,9 +629,8 @@ document.addEventListener('keydown',e=>{
  else if(e.key=='Enter'&&e.target.tagName!='BUTTON'&&R.ans!=null)next();
 });
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['hem','lar','ova','framsteg'].includes(h)&&h!=UI.tab){UI.tab=h;render()}});
-window.claude?.hot?.snapshot(()=>({UI,R}));
-const boot=d=>{if(d&&d.UI){UI=Object.assign(UI,d.UI);R=d.R||null}else{const h=location.hash.slice(1);if(['hem','lar','ova','framsteg'].includes(h))UI.tab=h}status();render()};
-window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+{const h=location.hash.slice(1);if(['hem','lar','ova','framsteg'].includes(h))UI.tab=h}
+render();
 }
 </script>
 </body>

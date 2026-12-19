@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ackordjakten</title>
-<meta name="claude:search" content="Ackordjakten är en app för gehörsträning där man lär sig höra ackord steg för steg: dur och moll, grundton, stegen I, IV, V och vi, ackordföljder och att översätta steg till ackordnamn. Den har flikar för start, lektioner med ljudexempel, korta övningsrundor och framsteg med XP, rang, stjärnor och sparade resultat. Efter varje svar visar en pianoklaviatur grundton, ters och kvint i det man just hörde. Ser ut som en körsbärsröd gitarrförstärkare med en stor högtalare som spelknapp. Även känt som ear training, ackordigenkänning och funktionsgehör.">
+<meta name="claude:search" content="Ackordjakten är en app för gehörsträning där man lär sig höra ackord steg för steg: dur och moll, grundton, stegen I, IV, V och vi, ackordföljder och att översätta steg till ackordnamn. Den har flikar för start, lektioner med ljudexempel, korta övningsrundor och framsteg med XP, rang, stjärnor och sparade resultat. Ljudet är inspelningar av en riktig flygel. Efter varje svar visar en pianoklaviatur grundton, ters och kvint i det man just hörde. Ser ut som en körsbärsröd gitarrförstärkare med en stor högtalare som spelknapp. Även känt som ear training, ackordigenkänning och funktionsgehör.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -93,8 +93,6 @@ display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 22px;align-items:
 @keyframes thump{to{transform:scale(1.045)}}
 @media(prefers-reduced-motion:reduce){#cone.on .core{animation:none}}
 #hint{margin:0 0 10px;font-weight:500}
-#inst{background:rgba(255,255,255,.12);color:var(--on);padding:8px 12px;border:1px solid rgba(255,255,255,.22)}
-#inst option{color:#170811;background:#fff}
 #pnl{background:var(--pan);color:var(--ink);padding:clamp(16px,3vw,28px);display:flex;flex-direction:column;gap:14px}
 .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center}
 .dots{display:flex;gap:5px;flex-wrap:wrap}
@@ -197,12 +195,6 @@ display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 22px;align-items:
             <div class="row">
               <button class="ghost" data-a="play">Spela igen</button>
               <button class="ghost" data-a="key" id="keyb">Bara tonarten</button>
-              <select id="inst" aria-label="Ljud">
-                <option value="mix">Varierat ljud</option>
-                <option value="piano">Piano</option>
-                <option value="gitarr">Gitarr</option>
-                <option value="orgel">Orgel</option>
-              </select>
             </div>
           </div>
         </div>
@@ -249,7 +241,7 @@ const dch=(k,d,inv)=>tri((k[1]+DEG[d][0])%12,DEG[d][1],inv||0);
 const cad=(k,t0=0)=>['I','IV','V','I'].map((d,i)=>({t:t0+i*.6,n:dch(k,d),d:.55}));
 const tonic=(k,d)=>57+((k[1]+d-57)%12+12)%12;
 const chain=(k,ds,t0=0,gap=.95)=>ds.map((d,i)=>({t:t0+i*gap,n:dch(k,d),d:gap-.08}));
-let ctx,bus,live=null,pt=0,mute=null,pid=0;const kc={};
+let ctx,bus,live=null,pt=0,mute=null,pid=0;
 const mf=m=>440*2**((m-69)/12);
 function silentWav(){const n=4000,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));
  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);
@@ -258,27 +250,32 @@ function ac(){
  if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)();const c=ctx.createDynamicsCompressor();c.connect(ctx.destination);bus=ctx.createGain();bus.gain.value=.9;bus.connect(c)}
  if(!mute){try{mute=new Audio(silentWav());mute.loop=true;mute.setAttribute('playsinline','');const pr=mute.play();if(pr)pr.catch(()=>{})}catch(e){}}
  try{const s=ctx.createBufferSource();s.buffer=ctx.createBuffer(1,1,22050);s.connect(ctx.destination);s.start(0)}catch(e){}
- return ctx.state=='running'?Promise.resolve():ctx.resume()}
+ decodeAll();return ctx.state=='running'?Promise.resolve():ctx.resume()}
 ['pointerdown','touchend','keydown'].forEach(t=>addEventListener(t,()=>{try{ac()}catch(e){}},{capture:true,passive:true}));
-function ks(m){if(kc[m])return kc[m];const sr=ctx.sampleRate,N=Math.max(2,Math.round(sr/mf(m))),L=Math.floor(sr*2.5),b=ctx.createBuffer(1,L,sr),d=b.getChannelData(0);let p=0;for(let i=0;i<N;i++){p=(p+Math.random()*2-1)/2;d[i]=p*1.6}for(let i=N;i<L;i++)d[i]=.497*(d[i-N]+(i>N?d[i-N-1]:0));return kc[m]=b}
-function voice(inst,m,t,d,out,v){
+/* Pianoljud: Salamander Grand Piano (Alexander Holm, CC BY 3.0), en inspelning var tredje halvton från C2 till C6 */
+const SAMP=[36,39,42,45,48,51,54,57,60,63,66,69,72,75,78,81,84],SNAME=m=>['C','Ds','Fs','A'][(m%12)/3]+(Math.floor(m/12)-1);
+const raw={},buf={};let decoding=null;
+const fetched=Promise.all(SAMP.map(m=>fetch('piano/'+SNAME(m)+'.mp3').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(a=>{raw[m]=a}).catch(()=>{})));
+function decodeAll(){if(decoding)return decoding;decoding=fetched.then(()=>Promise.all(SAMP.filter(m=>raw[m]&&!buf[m]).map(m=>new Promise(res=>{const ok=b=>{buf[m]=b;res()};try{const pr=ctx.decodeAudioData(raw[m],ok,()=>res());if(pr&&pr.then)pr.then(ok,()=>res())}catch(e){res()}}))));return decoding}
+function voice(m,t,d,out,v){
  const g=ctx.createGain();g.connect(out);
- if(inst=='gitarr'){const s=ctx.createBufferSource();s.buffer=ks(m);s.connect(g);g.gain.setValueAtTime(v*1.3,t);g.gain.setTargetAtTime(0,t+d+.1,.08);s.start(t);s.stop(t+d+1);return}
- const parts=inst=='orgel'?[[1,1,'sine'],[2,.5,'sine'],[4,.22,'sine'],[.5,.3,'sine']]:[[1,1,'triangle'],[2,.35,'sine'],[3,.1,'sine']];
- parts.forEach(([h,a,ty])=>{const o=ctx.createOscillator(),og=ctx.createGain();o.type=ty;o.frequency.value=mf(m)*h;og.gain.value=a;o.connect(og);og.connect(g);o.start(t);o.stop(t+d+1)});
- g.gain.setValueAtTime(0,t);
- if(inst=='orgel'){g.gain.linearRampToValueAtTime(v*.45,t+.03);g.gain.setValueAtTime(v*.45,t+d);g.gain.linearRampToValueAtTime(0,t+d+.12)}
- else{g.gain.linearRampToValueAtTime(v,t+.006);g.gain.setTargetAtTime(v*.25,t+.01,.35);g.gain.setTargetAtTime(0,t+d,.1)}
+ let s=null,best=99;for(const k of SAMP)if(buf[k]&&Math.abs(k-m)<best){best=Math.abs(k-m);s=k}
+ if(s!=null){const src=ctx.createBufferSource();src.buffer=buf[s];src.playbackRate.value=2**((m-s)/12);src.connect(g);
+  g.gain.setValueAtTime(v*3.5,t);g.gain.setTargetAtTime(0,t+d,.3);src.start(t);src.stop(t+d+2.2);return}
+ // reserv medan pianot laddar eller om filerna saknas
+ [[1,1,'triangle'],[2,.35,'sine'],[3,.1,'sine']].forEach(([h,a,ty])=>{const o=ctx.createOscillator(),og=ctx.createGain();o.type=ty;o.frequency.value=mf(m)*h;og.gain.value=a;o.connect(og);og.connect(g);o.start(t);o.stop(t+d+1)});
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.setTargetAtTime(v*.25,t+.01,.35);g.gain.setTargetAtTime(0,t+d,.1);
 }
-async function play(ev,inst){
- const id=++pid;inst=inst||(P.inst=='mix'?'piano':P.inst);
+async function play(ev){
+ const id=++pid;
  try{await Promise.race([ac(),new Promise(r=>setTimeout(r,800))])}catch(e){}
+ if(!Object.keys(buf).length){say('Laddar pianoljudet …');await Promise.race([decodeAll(),new Promise(r=>setTimeout(r,4000))]);if(id!=pid)return}
  if(!ctx||ctx.state!='running'){say('Ljudet är blockerat. Kolla volymen, och på iPhone att ringknappen inte står på tyst. Tryck sedan igen.');return}
  if(id!=pid)return;
  const now=ctx.currentTime+.08;
  if(live){const o=live;o.gain.cancelScheduledValues(ctx.currentTime);o.gain.setTargetAtTime(0,ctx.currentTime,.02);setTimeout(()=>o.disconnect(),400)}
  const g=ctx.createGain();g.connect(bus);live=g;let end=0;
- ev.forEach(e=>{const v=.42/Math.sqrt(e.n.length);e.n.forEach((m,i)=>voice(inst,m,now+e.t+(inst=='gitarr'?i*.028:0),e.d,g,v));end=Math.max(end,e.t+e.d)});
+ ev.forEach(e=>{const v=.42/Math.sqrt(e.n.length);e.n.forEach((m,i)=>voice(m,now+e.t+(e.n.length>1?Math.random()*.012:0),e.d,g,v*(i==0&&e.n.length>1?.85:1)*(.92+Math.random()*.08)));end=Math.max(end,e.t+e.d)});
  const c=$('cone');c.classList.add('on');clearTimeout(pt);pt=setTimeout(()=>c.classList.remove('on'),(end+.3)*1000);
 }
 function say(t){const h=$('hint');if(h)h.textContent=t}
@@ -358,7 +355,7 @@ function dayStreak(){let n=0,d=new Date();if(!P.days[dayKey(d)])d.setDate(d.getD
 
 /* ---------- frågor ---------- */
 function gen(L){
- const inst=P.inst=='mix'?pick(['piano','gitarr','orgel']):P.inst;
+ const inst='piano';
  if(L.kind==0)return{inst,pc:rnd(12),t:pick(['maj','min']),inv:rnd(3)};
  const k=pick(KEYS);
  if(L.kind==1)return{inst,k,d:Math.random()<.5?0:pick([2,4,5,7,9,11])};
@@ -485,7 +482,7 @@ function vOva(){
  $('gname').textContent=`Lektion ${R.li+1}: ${L.n}`;
  $('dots').innerHTML=Array.from({length:N},(_,i)=>`<i class="${R.marks[i]||''} ${i==R.i?'cur':''}" aria-hidden="true"></i>`).join('')+`<span class="lab" style="margin-left:6px">${R.i+1} av ${N}</span>`;
  $('qtxt').textContent=qText(c,L);
- $('keyb').hidden=L.kind==0;$('inst').value=P.inst;
+ $('keyb').hidden=L.kind==0;
  say(L.kind==4?'Tryck för att höra tonarten och ackordet':R.heard?'Lyssna igen så många gånger du vill':'Tryck på högtalaren för att lyssna');
  const sl=$('slots');sl.hidden=L.kind!=3;
  if(L.kind==3){const a=R.ans||R.picks;sl.innerHTML=[0,1,2,3].map(i=>{const v=a[i];let cl=v?'f':'';if(answered)cl+=v==c.p[i]?' ok':' no';return`<div class="${cl}">${v||(i+1)}${answered&&v!=c.p[i]?`<small>rätt: ${c.p[i]}</small>`:''}</div>`}).join('')}
@@ -603,11 +600,10 @@ function vFram(){
    ${pr.length?pr.map(([k,n])=>`<p style="margin:4px 0"><b>${k}</b> <span class="lab">· ${n} gånger</span></p>`).join('')+'<p class="lab" style="margin-top:6px">Spelet ger dig oftare de steg du missar.</p>':'<p class="lab">Inga förväxlingar ännu.</p>'}
   </div></div></div>
  <div class="sheet"><h3>Inställningar</h3>
-  <div class="row"><label for="inst2">Ljud</label><select id="inst2" class="pl"><option value="mix">Varierat</option><option value="piano">Piano</option><option value="gitarr">Gitarr</option><option value="orgel">Orgel</option></select></div>
-  <p class="lab" style="margin-top:12px">${ref&&ready?'Dina framsteg sparas i ditt konto, så de finns kvar på alla enheter där du är inloggad.':'Dina framsteg sparas i den här webbläsaren. När du är inloggad på claude.ai sparas de i ditt konto.'}</p>
+  <p class="lab">${ref&&ready?'Dina framsteg sparas i ditt konto, så de finns kvar på alla enheter där du är inloggad.':'Dina framsteg sparas i den här webbläsaren. När du är inloggad på claude.ai sparas de i ditt konto.'}</p>
   ${UI.confirm?`<div id="confirm"><p><b>Vill du verkligen nollställa allt?</b> XP, stjärnor och historik försvinner.</p><div class="row"><button class="go" style="background:var(--bad);color:#fff;box-shadow:none" data-a="reset2">Ja, nollställ</button><button class="pl" data-a="reset0">Avbryt</button></div></div>`:'<button class="link" data-a="reset">Nollställ framsteg</button>'}
+  <p class="lab" style="margin-top:12px">Pianoljud: <a href="https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html" style="color:inherit">Salamander Grand Piano</a> av Alexander Holm, licens <a href="https://creativecommons.org/licenses/by/3.0/" style="color:inherit">CC BY 3.0</a>.</p>
  </div>`;
- $('inst2').value=P.inst;
 }
 
 /* ---------- händelser ---------- */
@@ -642,8 +638,6 @@ function hint(){
  if(L.kind==4){R.hint=`Skalan i ${k[0]}-dur: ${scale(k).map((n,i)=>['I','ii','iii','IV','V','vi','vii'][i]+' = '+n).slice(0,6).join(', ')}. ii, iii och vi är moll.`}
  render();
 }
-$('inst').addEventListener('change',e=>{P.inst=e.target.value;if(R&&R.cur&&!R.heard&&P.inst!='mix')R.cur.inst=P.inst;save()});
-document.addEventListener('change',e=>{if(e.target.id=='inst2'){P.inst=e.target.value;save()}});
 document.addEventListener('keydown',e=>{
  if(UI.tab!='ova'||!R||R.done||e.target.tagName=='SELECT'||e.metaKey||e.ctrlKey||e.altKey)return;
  if(e.key==' '&&e.target.tagName!='BUTTON'){e.preventDefault();playCur()}

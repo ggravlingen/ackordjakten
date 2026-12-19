@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ackordjakten</title>
-<meta name="claude:search" content="Ackordjakten är en app för gehörsträning där man lär sig höra ackord steg för steg: dur och moll, grundton, stegen I, IV, V och vi, ackordföljder och att översätta steg till ackordnamn. Den har flikar för start, lektioner med ljudexempel, korta övningsrundor och framsteg med XP, rang, stjärnor och sparade resultat. Ljudet är inspelningar av en riktig flygel. Efter varje svar visar en pianoklaviatur och ett notblad grundton, ters och kvint i det man just hörde. Ser ut som en körsbärsröd gitarrförstärkare med en stor högtalare som spelknapp. Även känt som ear training, ackordigenkänning och funktionsgehör.">
+<meta name="claude:search" content="Ackordjakten är en app för gehörsträning där man lär sig höra ackord steg för steg: dur och moll, grundton, stegen I, IV, V och vi, ackordföljder och att översätta steg till ackordnamn. Den har flikar för start, lektioner med ljudexempel och sjung med-övningar (do–mi–so), korta övningsrundor och framsteg med XP, rang, stjärnor och sparade resultat. Ljudet är inspelningar av en riktig flygel. Efter varje svar visar en pianoklaviatur och ett notblad grundton, ters och kvint i det man just hörde. Ser ut som en körsbärsröd gitarrförstärkare med en stor högtalare som spelknapp. Även känt som ear training, ackordigenkänning och funktionsgehör.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -122,6 +122,23 @@ display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 22px;align-items:
 .viz svg{width:100%;max-width:440px;display:block;margin:0 auto}
 .viz p{font-size:15px;margin:6px 0 0}
 .viz .row{margin-top:8px}
+.chips{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.chip{background:var(--card);border-radius:8px;padding:6px 2px;text-align:center;line-height:1.15;border:2px solid transparent;transition:transform .15s}
+.chip b{display:block;font-size:17px}.chip small{font-size:12px;color:var(--mut)}
+.chip.r{border-color:#ffd23f}.chip.t{border-color:#ff4f86}.chip.f{border-color:#4aa3ff}
+.chip.on{background:var(--acc);color:var(--accink);transform:translateY(-3px)}.chip.on small{color:var(--accink)}
+.lad{position:relative;margin:6px 0 8px}
+.rail{position:absolute;left:8.5em;bottom:12px;width:3px;background:var(--line);border-radius:2px}
+.rung{position:absolute;left:-5px;width:13px;height:2px;background:var(--line);transform:translateY(1px)}
+.dot{position:absolute;left:-10px;width:23px;height:23px;border-radius:50%;border:2px solid #1b1b22;transform:translateY(50%);transition:transform .15s,box-shadow .15s}
+.dot.r{background:#ffd23f}.dot.t{background:#ff4f86}.dot.f{background:#4aa3ff}
+.dot.on{transform:translateY(50%) scale(1.3);box-shadow:0 0 0 5px rgba(255,210,63,.55)}
+.dot.wait{box-shadow:0 0 0 4px var(--pan),0 0 0 7px var(--ink)}
+.dl{position:absolute;left:24px;white-space:nowrap;transform:translateY(50%);font-size:16px}
+.dl.on b{text-decoration:underline;text-underline-offset:3px}
+.gap{position:absolute;right:22px;white-space:nowrap;transform:translateY(50%);font-size:14px;color:var(--mut)}
+.span{position:absolute;left:-16px;width:6px;border:2px solid var(--line);border-right:0;border-radius:4px 0 0 4px}
+@media(prefers-reduced-motion:reduce){.chip,.dot{transition:none}.chip.on{transform:none}.dot.on{transform:translateY(50%)}}
 .vz2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:8px 0 14px}
 .vz2 h3{margin:0 0 4px}
 .stair{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;height:170px;margin-bottom:8px}
@@ -280,14 +297,15 @@ function voice(m,t,d,out,v){
 async function play(ev){
  const id=++pid;
  try{await Promise.race([ac(),new Promise(r=>setTimeout(r,800))])}catch(e){}
- if(!Object.keys(buf).length){say('Laddar pianoljudet …');await Promise.race([decodeAll(),new Promise(r=>setTimeout(r,4000))]);if(id!=pid)return}
- if(!ctx||ctx.state!='running'){say('Ljudet är blockerat. Kolla volymen, och på iPhone att ringknappen inte står på tyst. Tryck sedan igen.');return}
- if(id!=pid)return;
+ if(!Object.keys(buf).length){say('Laddar pianoljudet …');await Promise.race([decodeAll(),new Promise(r=>setTimeout(r,4000))]);if(id!=pid)return false}
+ if(!ctx||ctx.state!='running'){say('Ljudet är blockerat. Kolla volymen, och på iPhone att ringknappen inte står på tyst. Tryck sedan igen.');return false}
+ if(id!=pid)return false;
  const now=ctx.currentTime+.08;
  if(live){const o=live;o.gain.cancelScheduledValues(ctx.currentTime);o.gain.setTargetAtTime(0,ctx.currentTime,.02);setTimeout(()=>o.disconnect(),400)}
  const g=ctx.createGain();g.connect(bus);live=g;let end=0;
  ev.forEach(e=>{const v=.42/Math.sqrt(e.n.length);e.n.forEach((m,i)=>voice(m,now+e.t+(e.n.length>1?Math.random()*.012:0),e.d,g,v*(i==0&&e.n.length>1?.85:1)*(.92+Math.random()*.08)));end=Math.max(end,e.t+e.d)});
  const c=$('cone');c.classList.add('on');clearTimeout(pt);pt=setTimeout(()=>c.classList.remove('on'),(end+.3)*1000);
+ return true;
 }
 function say(t){const h=$('hint');if(h)h.textContent=t}
 
@@ -295,7 +313,7 @@ function say(t){const h=$('hint');if(h)h.textContent=t}
 const LES=[
 {id:'durmoll',n:'Dur eller moll',lead:'Grunden i allt: ljust eller mörkt.',kind:0,
  q:'Låter ackordet dur eller moll?',
- learn:['Ett ackord är tre toner som klingar samtidigt. Det första du ska lära dig höra är om ackordet är <b>dur</b> eller <b>moll</b>.','Dur låter ljust, öppet och stabilt. Moll låter mörkare, mjukare eller vemodigt. Skillnaden är en enda ton, tersen, som ligger ett halvt tonsteg lägre i moll.','Lyssna efter <b>tersen</b>, den mittersta tonen, och inte på hela klangen. Sjung gärna tonerna nedifrån: dur låter som do–mi–so, med ett stort steg upp till tersen. Moll låter som la–do–mi, med ett mindre steg.','Övningen har fyra steg som blir svårare och svårare. Börja med steg 1, där tonerna spelas en och en. Du går vidare när du får minst 7 av 8 rätt, så att du vet att det inte är tur.'],
+ learn:['Ett ackord är tre toner som klingar samtidigt. Det första du ska lära dig höra är om ackordet är <b>dur</b> eller <b>moll</b>.','Dur låter ljust, öppet och stabilt. Moll låter mörkare, mjukare eller vemodigt. Skillnaden är en enda ton, tersen, som ligger ett halvt tonsteg lägre i moll.','Lyssna efter <b>tersen</b>, den mittersta tonen, och inte på hela klangen. Sjung gärna tonerna nedifrån: dur låter som do–mi–so, med ett stort steg upp till tersen. Moll låter som do–me–so, där mittentonen ligger ett halvt tonsteg lägre. Lyssna och sjung med i <b>Sjung tonerna</b> nedan.','Övningen har fyra steg som blir svårare och svårare. Börja med steg 1, där tonerna spelas en och en. Du går vidare när du får minst 7 av 8 rätt, så att du vet att det inte är tur.'],
  ex:[['C-dur',()=>[{t:0,n:tri(0,'maj',0),d:1.4}]],['C-moll',()=>[{t:0,n:tri(0,'min',0),d:1.4}]],['A-dur',()=>[{t:0,n:tri(9,'maj',0),d:1.4}]],['A-moll',()=>[{t:0,n:tri(9,'min',0),d:1.4}]],['C-dur och sedan C-moll',()=>[{t:0,n:tri(0,'maj',0),d:1.1},{t:1.3,n:tri(0,'min',0),d:1.3}]]],
  knep:'Fungerar inte "glad och ledsen" för dig? Prova "ljust och mörkt" eller "öppet och stängt", välj de ord som stämmer och håll fast vid dem. Är du osäker, tryck på Ledtråd i stället för att gissa: då hör du dur och moll från samma ton och kan jämföra.'},
 {id:'hem',n:'Hitta hem',lead:'Hör tonen där låten vilar.',kind:1,
@@ -467,7 +485,7 @@ function vLar(){
    ${L.learn.map(p=>`<p>${p}</p>`).join('')}
    <h3 style="margin-top:18px">Lyssna</h3>
    <div class="ex">${L.ex.map((e,j)=>`<button class="pl" data-a="ex" data-v="${j}">Spela: ${e[0]}</button>`).join('')}</div>
-   ${L.kind==0?lessonViz():''}
+   ${L.kind==0?solfegeViz()+lessonViz():''}
    <div class="knep"><b>Knep:</b> ${L.knep}</div>
    ${L.table?keyTable():''}
    ${L.kind==0?stageList():''}
@@ -555,7 +573,7 @@ function pairStaff(pc,t,ns,root,heardLabel){
  return{svg:staff([{marks:mk,label:heardLabel||nmT(t)},{marks:mk2,label:nmT(ot),faded:!!heardLabel}]),txt:`På notbladet: tersen ${th.n} i ${nmT(t)} blir ${th2.n} i ${nmT(ot)}. Grundtonen och kvinten står kvar.`};
 }
 const arp=ns=>`<button class="pl" data-a="arp" data-v="${ns.join(',')}">Spela tonerna en och en</button>`;
-const steps=t=>t=='maj'?'Grundton, sedan 4 halvtonsteg upp till den stora tersen och 3 till kvinten.':'Grundton, sedan bara 3 halvtonsteg upp till den lilla tersen och 4 till kvinten.';
+const steps=t=>t=='maj'?'Grundton (do), sedan 4 halvtonsteg upp till den stora tersen (mi) och 3 till kvinten (so).':'Grundton (do), sedan bara 3 halvtonsteg upp till den lilla tersen (me) och 4 till kvinten (so).';
 function viz(L,c){
  if(L.kind==0){const ns=tri(c.pc,c.t,c.inv).slice(1),mk=chordMarks(c.pc,c.t,ns,(c.t=='min'?MINR:NM)[c.pc]),th=mk.find(x=>x.c=='t');
   mk.push({m:c.t=='maj'?th.m-1:th.m+1,c:'g',l:c.t=='maj'?'moll-tersen':'dur-tersen'});
@@ -569,6 +587,43 @@ function viz(L,c){
  if(L.kind==3){const pos={I:1,ii:2,iii:3,IV:4,V:5,vi:6};
   return`<div class="viz"><div class="stair">${c.p.map(d=>`<div><i class="${DEG[d][1]=='min'?'m':''}" style="height:${pos[d]/6*110}px"></i><b>${d}</b><span>${cname(c.k,d)} · ${DEG[d][1]=='min'?'moll':'dur'}</span></div>`).join('')}</div><p>Basens väg genom följden. Höjden visar på vilken ton i skalan varje ackord börjar: I längst ner, vi högst upp. Rosa staplar är moll.</p></div>`}
  return'';
+}
+/* ---------- do–mi–so: stavelser, trappor och sjung med ---------- */
+const SYL=['do','re','mi','fa','so','la','ti','do'],SCN=['C','D','E','F','G','A','B','C'],SCM=[60,62,64,65,67,69,71,72],SCC={0:'r',2:'t',4:'f',7:'r'};
+const LAD={maj:{t:'Dur: do–mi–so',s:[['do','C',0,'r'],['mi','E',4,'t'],['so','G',7,'f']]},min:{t:'Moll: do–me–so',s:[['do','C',0,'r'],['me','Eb',3,'t'],['so','G',7,'f']]}};
+function ladder(k){const L=LAD[k],u=22,H=7*u;
+ let h='';for(let i=0;i<=7;i++)h+=`<i class="rung" style="bottom:${i*u}px"></i>`;
+ L.s.forEach(([sy,nm,st,c],i)=>{h+=`<b class="dot ${c}" data-sol="${k}-${i}" style="bottom:${st*u}px"></b><span class="dl" data-sol="${k}-${i}" style="bottom:${st*u}px"><b>${sy}</b> · ${nm}</span>`;
+  if(i<2){const a=st,b=L.s[i+1][2];h+=`<span class="gap" style="bottom:${(a+b)/2*u}px">${b-a} halvtonsteg</span><i class="span" style="bottom:${a*u+6}px;height:${(b-a)*u-12}px"></i>`}});
+ return`<div class="viz"><h3>${L.t}</h3><div class="lad" style="height:${H+24}px"><div class="rail" style="height:${H}px">${h}</div></div>
+  <div class="row"><button class="pl" data-a="sol" data-v="${k}">Spela</button><button class="pl" data-a="sol" data-v="sing${k}">Sjung med</button></div></div>`}
+function solfegeViz(){
+ return`<h3 style="margin-top:18px">Sjung tonerna</h3>
+ <p><b>Do, re, mi, fa, so, la, ti</b> är namn på tonerna i en durskala, ett sätt att sjunga skalan utan att tänka på tonnamn. <b>Do</b> är grundtonen, <b>mi</b> den tredje tonen, alltså tersen, och <b>so</b> den femte, kvinten. Ett durackord är do–mi–so: varannan ton i skalan.</p>
+ <div class="viz"><div class="chips">${SYL.map((sy,i)=>`<span class="chip ${SCC[i]||''}" data-sol="sc-${i}"><b>${sy}</b><small>${SCN[i]} · ${i+1}</small></span>`).join('')}</div>
+  <div class="row"><button class="pl" data-a="sol" data-v="scale">Spela hela skalan</button></div>
+  <p>Lyssna på skalan och sedan ackordet. Ackordet är ton 1, 3 och 5, de färgade brickorna.</p></div>
+ <p>I moll sänks mi ett halvt tonsteg och heter då <b>me</b>. Do och so står kvar. Se hur det stora steget kommer först i dur och det lilla först i moll:</p>
+ <div class="vz2">${ladder('maj')}${ladder('min')}</div>
+ <p class="lab" id="solst" aria-live="polite">Tryck på Sjung med: först spelas do, sedan sjunger du nästa ton själv innan facit kommer.</p>`;
+}
+let solT=[];
+function clearSol(){solT.forEach(clearTimeout);solT=[];document.querySelectorAll('[data-sol].on,[data-sol].wait').forEach(e=>e.classList.remove('on','wait'))}
+function solMark(on,wait,msg){document.querySelectorAll('[data-sol].on,[data-sol].wait').forEach(e=>e.classList.remove('on','wait'));
+ on.forEach(id=>document.querySelectorAll(`[data-sol="${id}"]`).forEach(e=>e.classList.add('on')));
+ wait.forEach(id=>document.querySelectorAll(`[data-sol="${id}"]`).forEach(e=>e.classList.add('wait')));
+ if(msg!=null){const st=$('solst');if(st)st.textContent=msg}}
+async function solPlay(v){
+ clearSol();let ev=[],mk=[];
+ if(v=='scale'){SCM.forEach((m,i)=>{ev.push({t:i*.42,n:[m],d:.4});mk.push([i*.42,['sc-'+i],[],`${SYL[i]} (${SCN[i]})`])});
+  ev.push({t:3.7,n:[60,64,67],d:1.8});mk.push([3.7,['sc-0','sc-2','sc-4'],[],'do–mi–so tillsammans: C-dur'],[5.6,[],[],'']);}
+ else{const k=v.replace('sing',''),L=LAD[k],ns=L.s.map(x=>60+x[2]),ids=L.s.map((x,i)=>k+'-'+i),sy=L.s.map(x=>x[0]),name=k=='maj'?'C-dur':'C-moll';
+  if(v.startsWith('sing')){ev=[{t:0,n:[ns[0]],d:.9},{t:2.6,n:[ns[1]],d:.8},{t:5.2,n:[ns[2]],d:.8},{t:6.4,n:ns,d:1.8}];
+   mk=[[0,[ids[0]],[],`do – lyssna`],[1,[ids[0]],[ids[1]],`Sjung ${sy[1]} nu …`],[2.6,[ids[0],ids[1]],[],`Facit: ${sy[1]}`],[3.6,[ids[0],ids[1]],[ids[2]],`Sjung ${sy[2]} nu …`],[5.2,[ids[0],ids[1],ids[2]],[],`Facit: ${sy[2]}`],[6.4,ids,[],`Alla tre tillsammans: ${name}, ${sy.join('–')}`],[8.4,[],[],`Bra! Gör det några gånger, och sjung sedan hela ${sy.join('–')} själv.`]]}
+  else{ns.forEach((m,i)=>{ev.push({t:i*.7,n:[m],d:.6});mk.push([i*.7,[ids[i]],[],`${sy[i]} (${L.s[i][1]})`])});
+   ev.push({t:2.2,n:ns,d:1.8});mk.push([2.2,ids,[],`Tillsammans: ${name}`],[4.2,[],[],''])}}
+ const ok=await play(ev);if(!ok)return;
+ mk.forEach(([t,on,wait,msg])=>solT.push(setTimeout(()=>solMark(on,wait,msg),t*1000+80)));
 }
 function lessonViz(){
  const one=t=>{const ns=tri(0,t,0).slice(1),mk=chordMarks(0,t,ns,'C'),th=mk.find(x=>x.c=='t');mk.push({m:t=='maj'?th.m-1:th.m+1,c:'g',l:t=='maj'?'moll-tersen':'dur-tersen'});
@@ -652,9 +707,11 @@ function vFram(){
 /* ---------- händelser ---------- */
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,v=b.dataset.v;
+ if(a!='sol')clearSol();
  if(a=='tab'){UI.tab=v;if(v=='lar')UI.open=null;if(v=='ova'&&R&&R.done)R=null;setHash();render();scrollTo(0,0)}
  else if(a=='open'){UI.tab='lar';UI.open=+v;if(R&&R.done)R=null;setHash();render();scrollTo(0,0)}
  else if(a=='close'){UI.open=null;render()}
+ else if(a=='sol')solPlay(v);
  else if(a=='ex'){play(LES[UI.open].ex[+v][1]())}
  else if(a=='start'){startRound(+v,b.dataset.s!=null?+b.dataset.s:undefined);scrollTo(0,0)}
  else if(a=='play')playCur();

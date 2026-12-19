@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+ <defs>
+  <radialGradient id="cg" cx="45%" cy="40%" r="60%"><stop offset="0" stop-color="#4a4a54"/><stop offset="1" stop-color="#0c0c10"/></radialGradient>
+  <radialGradient id="dc" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#fff0a0"/><stop offset="1" stop-color="#d9a400"/></radialGradient>
+  <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8e8ee"/><stop offset="1" stop-color="#7c7c86"/></linearGradient>
+ </defs>
+ <rect width="512" height="512" fill="#7a0e24"/>
+ <g transform="translate(256 256) scale(1.6) translate(-100 -100)">
+  <circle cx="100" cy="100" r="99" fill="#141418"/>
+  <circle cx="100" cy="100" r="93" fill="url(#rim)"/>
+  <circle cx="100" cy="100" r="85" fill="#26262c"/>
+  <circle cx="100" cy="100" r="77" fill="url(#cg)"/>
+  <circle cx="100" cy="100" r="62" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="2"/>
+  <circle cx="100" cy="100" r="47" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="2"/>
+  <circle cx="100" cy="100" r="30" fill="url(#dc)"/>
+  <path d="M92 86 L116 100 L92 114 Z" fill="#2a1600"/>
+ </g>
+</svg>

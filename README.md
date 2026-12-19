@@ -4,7 +4,7 @@ Ett gehörsträningsspel för att lära sig höra ackord: dur och moll, grundton
 
 Spela: https://ggravlingen.github.io/ackordjakten/
 
-Appen finns i `index.html` och framstegen sparas i webbläsarens lokala lagring.
+Appen finns i `index.html` och framstegen sparas i webbläsarens lokala lagring. Den går att lägga till på hemskärmen och fungerar då även utan nät.
 
 ## Pianoljud
 

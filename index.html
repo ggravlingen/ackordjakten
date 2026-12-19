@@ -147,6 +147,7 @@ display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 22px;align-items:
 .cal i{aspect-ratio:1;border-radius:4px;background:var(--line)}.cal i.f{background:var(--acc)}
 .lrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 #confirm{background:var(--card);border:2px solid var(--bad);border-radius:12px;padding:14px;margin-top:10px}
+#ver{font-size:14px;opacity:.85;padding-block:0 28px;text-align:center}
 </style>
 </head>
 <body>
@@ -213,6 +214,14 @@ display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 22px;align-items:
   </section>
   <section id="v-framsteg" class="view" hidden></section>
 </main>
+<!-- __VERSION__ och __UPDATED__ byts ut av deploy-flödet (.github/workflows/deploy.yml) -->
+<footer class="wrap" id="ver" data-v="__VERSION__" data-d="__UPDATED__"></footer>
+<script>
+{const f=document.getElementById('ver'),v=f.dataset.v,d=f.dataset.d;
+ if(/^\d{4}\.\d{1,2}\.\d+$/.test(v)&&/^\d{4}-\d{2}-\d{2}$/.test(d)){const [y,m,dd]=d.split('-').map(Number);
+  f.textContent=`Version ${v} · Senast ändrad ${new Date(y,m-1,dd).toLocaleDateString('sv-SE',{day:'numeric',month:'long',year:'numeric'})}`}
+ else f.textContent='Utvecklingsversion'}
+</script>
 
 <script>
 {

@@ -145,6 +145,7 @@ display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 22px;align-items:
 .chip:hover{transform:translateY(-1px)}
 .chip b{display:block;font-size:17px}.chip small{font-size:12px;color:var(--mut)}
 .chip.r{border-color:#ffd23f}.chip.t{border-color:#ff4f86}.chip.f{border-color:#4aa3ff}
+@media(max-width:560px){.chips.hm{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}}
 .chips.sw{grid-template-columns:repeat(2,minmax(0,1fr));max-width:320px}
 .chip.on{background:var(--acc);color:var(--accink);transform:translateY(-3px)}.chip.on small{color:var(--accink)}
 .lad{position:relative;margin:6px 0 8px}
@@ -332,6 +333,33 @@ async function play(ev){
 function thr(m,pc){return[3,4].includes(((m-pc)%12+12)%12)}
 function emph(n,pc){return n.map((m,i)=>i==0?.35:thr(m,pc)?1.9:.45)}
 function ech(pc,t,inv,tm,d){const n=tri(pc,t,inv);return{t:tm,n,d,a:emph(n,pc)}}
+/* lektion 2: toner i förhållande till hem (do). [stavelse, namn, känsla, vart den vill] */
+const HOMEF={0:['do','grundtonen','Hemma. Det känns färdigt, som punkten i slutet av en mening.',null],
+ 2:['re','tvåan','Inte hemma. Den vill ett steg ner till do.',0],
+ 4:['mi','trean','Inte hemma, fast ganska lugn eftersom den finns i hemackordet. Den vill ner till do.',0],
+ 5:['fa','fyran','Inte hemma. Den vill ett halvt steg ner till mi.',4],
+ 7:['so','femman','Inte hemma, men lurig: den låter stabil och kan lura örat. Ändå svävar den, som en fråga, och vill ner till do.',0],
+ 9:['la','sexan','Inte hemma. Den låter vemodig och vill ner till so.',7],
+ 11:['ti','sjuan','Inte hemma. Den drar starkt ett halvt steg upp till do.',0],
+ 12:['do','grundtonen','Också hemma, en oktav upp.',null]};
+const near=(k,d,from)=>{let m=tonic(k,d%12);while(m-from>6)m-=12;while(from-m>6)m+=12;return m};
+function homeSeq(k,d,m){return[...cad(k),{t:2.9,n:[m??tonic(k,d)],d:1.4}]}
+/* tonarten, tonen och sedan vägen hem till do, med hemackordet under */
+function goHome(k,d,m){m=m??tonic(k,d);const ev=[...cad(k),{t:2.9,n:[m],d:.9}];if(d%12==0)return ev;let t=3.9,cur=m;const tg=HOMEF[d][3];
+ if(tg%12!=0){cur=near(k,tg,cur);ev.push({t,n:[cur],d:.9});t+=1}
+ cur=near(k,0,cur);ev.push({t,n:[cur],d:1.6},{t,n:dch(k,'I'),d:1.6,a:[.5,.5,.5,.5]});return ev}
+const melC=ms=>[...cad(C),...ms.map((m,i)=>({t:2.9+i*.6,n:[m],d:i==ms.length-1?1.4:.55}))];
+/* jämförelser efter svar i lektion 2 */
+function homeCmp(c){const k=c.k;return c.d==0?[['tonen igen, hemma',homeSeq(k,0)],['jämför: femman, inte hemma',homeSeq(k,7)]]:[['tonen',homeSeq(k,c.d)],['grundtonen, hemma',homeSeq(k,0)],['tonen som går hem',goHome(k,c.d)]]}
+function homeViz(){
+ return`<h3 style="margin-top:18px">Prova själv</h3><p>Tryck på en ton. Först spelas tonarten C-dur och sedan tonen. Tänk dig att låten slutar där: är det hemma?</p>
+ <div class="viz"><div class="chips hm">${[0,2,4,5,7,9,11,12].map(d=>`<button class="chip ${d%12==0?'r':''}" data-a="home" data-v="${d}" data-sol="hm-${d}" aria-label="Spela tonarten och sedan ${HOMEF[d][0]}"><b>${HOMEF[d][0]}</b><small>${d%12==0?'hemma':HOMEF[d][1]}</small></button>`).join('')}</div>
+  <div class="row"><button class="pl" data-a="homego">Spela tonen och sedan vägen hem</button></div>
+  <p class="lab" id="homest" aria-live="polite">Välj en ton. Den gula brickan är hemma.</p></div>`}
+let lastHome=11;
+async function homeTry(d,go){lastHome=d;const f=HOMEF[d],ok=await play(go?goHome(C,d,60+d):homeSeq(C,d,60+d));if(!ok)return;
+ solMark([],[],'Tonarten C-dur …','homest');solT.push(setTimeout(()=>solMark(['hm-'+d],[],`${f[0]}, ${f[1]}. ${f[2]}`,'homest'),2980));
+ if(go&&d%12)solT.push(setTimeout(()=>solMark(['hm-0','hm-12'],[],`… och hem till do.`,'homest'),(f[3]%12?4900:3900)+80))}
 function say(t){const h=$('hint');if(h)h.textContent=t}
 
 /* ---------- lektioner ---------- */
@@ -343,9 +371,10 @@ const LES=[
  knep:'Fungerar inte "glad och ledsen" för dig? Prova "ljust och mörkt" eller "öppet och stängt", välj de ord som stämmer och håll fast vid dem. Är du osäker, tryck på Ledtråd i stället för att gissa: då hör du dur och moll från samma ton och kan jämföra.'},
 {id:'hem',n:'Hitta hem',lead:'Hör tonen där låten vilar.',kind:1,
  q:'Är den sista tonen hemma, alltså tonartens grundton?',
- learn:['Varje låt har ett hem: tonartens <b>grundton</b>. Där känns melodin färdig, och det är ofta den sista tonen i en låt.','För att ta ut ackord hittar du först hem. Alla andra ackord hör du sedan i förhållande till hemmet.','I övningen visar fyra ackord tonarten. Sedan kommer en ensam ton. Fråga dig: kan låten sluta här?'],
- ex:[['Tonart och grundton',()=>[...cad(C),{t:2.9,n:[tonic(C,0)],d:1.3}]],['Tonart och femman',()=>[...cad(C),{t:2.9,n:[tonic(C,7)],d:1.3}]],['Tonart och tvåan',()=>[...cad(C),{t:2.9,n:[tonic(C,2)],d:1.3}]]],
- knep:'Nynna med. Om tonen känns som punkten i slutet av en mening är den hemma.'},
+ learn:['Varje låt har ett <b>hem</b>: tonartens grundton. Där känns melodin färdig, och de flesta låtar slutar där. När du tar ut ackord hittar du hem först. Sedan hör du allt annat i förhållande till det.','Så går övningen till: först spelas fyra ackord, I–IV–V–I, som visar vilken tonart det är. Sedan kommer en ensam ton. Svara <b>Hemma</b> om tonen är grundtonen, och <b>Inte hemma</b> om den är någon annan ton i skalan.','Så lyssnar du: tänk dig att låten slutar på tonen. Känns det färdigt, som punkten i slutet av en mening, är den hemma. Känns det som att något fattas, som ett kommatecken eller en fråga, är den inte hemma. Nynna tonen och känn efter om du vill sjunga vidare.','Grundtonen är <b>do</b> från lektion 1. De andra tonerna vill röra sig mot do: ti drar upp ett halvt steg, re vill ett steg ner. Svårast är <b>so</b>, femman, som låter stabil men ändå svävar. Prova alla toner under <b>Prova själv</b> nedan.'],
+ exNote:'Alla exempel börjar med fyra ackord som visar tonarten, precis som i övningen.',
+ ex:[['Grundtonen: hemma',()=>homeSeq(C,0)],['Femman: lurig',()=>homeSeq(C,7)],['Sjuan: drar mot hem',()=>homeSeq(C,11)],['Sjuan går hem',()=>goHome(C,11)],['Tvåan',()=>homeSeq(C,2)],['Tvåan går hem',()=>goHome(C,2)],['Melodi som slutar: mi–re–do',()=>melC([64,62,60])],['Melodi som stannar: mi–re',()=>melC([64,62])],['G-dur: grundtonen',()=>homeSeq(G,0)],['G-dur: femman',()=>homeSeq(G,7)]],
+ knep:'Nynna tonen och sjung sedan vidare till den ton som känns som slutet. Om du inte behöver sjunga någonstans alls är tonen hemma. Är du osäker, tryck på Ledtråd: då hör du hur hemma låter i just den tonarten.'},
 {id:'iv',n:'Vila och spänning',lead:'Lär dig skilja I från V.',kind:2,steps:['I','V'],
  q:'Vilket steg är det sista ackordet?',
  learn:['Nu börjar du höra ackordens <b>roller</b> i tonarten. De skrivs med romerska siffror efter vilken ton i skalan de börjar på: I på första tonen, V på femte.','<b>I</b> är hemma och vilar. <b>V</b> har spänning och vill tillbaka till I, som en fråga som väntar på svar.','Lyssna på V och sedan I. Det är det vanligaste slutet i västerländsk musik.'],
@@ -522,9 +551,9 @@ function vLar(){
    <h2>${L.n}</h2>
    ${P.hist.some(h=>h.l==L.id)||L.stages?`<p><button class="pl" data-a="start" data-v="${i}">Hoppa direkt till övningen${L.stages?`, steg ${sCur(L)+1}`:''}</button></p>`:''}
    ${L.learn.map(p=>`<p>${p}</p>`).join('')}
-   <h3 style="margin-top:18px">Lyssna</h3>${L.kind==0?'<p class="lab" style="margin:0 0 4px">Öppna gärna delarna under exemplen. De visar på olika sätt hur dur och moll skiljer sig.</p>':''}
+   <h3 style="margin-top:18px">Lyssna</h3>${L.kind==0?'<p class="lab" style="margin:0 0 4px">Öppna gärna delarna under exemplen. De visar på olika sätt hur dur och moll skiljer sig.</p>':''}${L.exNote?`<p class="lab" style="margin:0 0 4px">${L.exNote}</p>`:''}
    <div class="ex">${L.ex.map((e,j)=>`<button class="pl" data-a="ex" data-v="${j}">Spela: ${e[0]}</button>`).join('')}</div>
-   ${L.kind==0?solfegeViz()+lessonViz():''}
+   ${L.kind==0?solfegeViz()+lessonViz():''}${L.kind==1?homeViz():''}
    <div class="knep"><b>Knep:</b> ${L.knep}</div>
    ${L.table?keyTable():''}
    ${L.stages?stageList(i):''}
@@ -620,7 +649,7 @@ function viz(L,c){
   return`<div class="viz">${kb(mk)}<p><b>${root}-${c.t=='maj'?'dur':'moll'}:</b> ${steps(c.t)} Den streckade ringen visar var tersen hade legat i ${c.t=='maj'?'moll – ett halvt tonsteg lägre':'dur – ett halvt tonsteg högre'}. Det är hela skillnaden.</p>${ps.svg}<p>${ps.txt}</p><div class="row">${arp(ns)}<button class="pl" data-a="arp" data-v="${ns.map(m=>m==th.m?(c.t=='maj'?m-1:m+1):m).join(',')}">Spela ${root}-${c.t=='maj'?'moll':'dur'}</button></div></div>`}
  const nm=c.k[2]?FL:SH;
  if(L.kind==1){const m0=tonic(c.k,0),mp=tonic(c.k,c.d);const mk=c.d==0?[{m:m0,c:'r',l:'Grundton '+nm[m0%12]}]:[{m:m0,c:'r',l:'Grundton '+nm[m0%12]},{m:mp,c:'p',l:DEGN[c.d][0].toUpperCase()+DEGN[c.d].slice(1)+' '+nm[mp%12]}];
-  return`<div class="viz">${kb(mk)}<p>${c.d==0?`Tonen var grundtonen ${nm[m0%12]}, hemmet i ${c.k[0]}-dur.`:`Tonen låg ${c.d} halvtonsteg ovanför grundtonen ${nm[m0%12]}. Hem hade varit den gula tangenten.`}</p><div class="row">${arp(c.d==0?[m0]:[mp,m0])}</div></div>`}
+  return`<div class="viz">${kb(mk)}<p>${c.d==0?`Tonen var grundtonen ${nm[m0%12]}, hemmet i ${c.k[0]}-dur.`:`Tonen låg ${c.d} halvtonsteg ovanför grundtonen ${nm[m0%12]}. Hem hade varit den gula tangenten.`}</p></div>`}
  if(L.kind==2||L.kind==4){const pc=(c.k[1]+DEG[c.d][0])%12,t=DEG[c.d][1],ns=dch(c.k,c.d,c.inv||0).slice(1);
   return`<div class="viz">${kb(chordMarks(pc,t,ns,cname(c.k,c.d).replace(/m$/,'')))}<p><b>${c.d} i ${c.k[0]}-dur = ${cname(c.k,c.d)}.</b> ${t=='maj'?'Stor ters, därför dur.':'Liten ters, därför moll – så känner du igen ett moll-steg.'} Ackordet börjar på ton nummer ${DS.indexOf(c.d)+1} i skalan, ${nm[pc]}.</p><div class="row">${arp(ns)}</div></div>`}
  if(L.kind==3){const pos={I:1,ii:2,iii:3,IV:4,V:5,vi:6};
@@ -687,9 +716,8 @@ function fbHtml(L,c){
  if(L.kind==0){ok=R.ans==c.t;const nm=t=>`${(t=='min'?MINR:NM)[c.pc]}-${t=='maj'?'dur':'moll'}`;txt=`Det var ${nm(c.t)}.`;
   why=c.t=='maj'?'Dur har den stora tersen, som ger det ljusa och öppna.':'Moll har den lilla tersen, ett halvt tonsteg lägre, som ger det mörkare.';
   cmp=[['dur',[ech(c.pc,'maj',c.inv,0,1.4)]],['moll',[ech(c.pc,'min',c.inv,0,1.4)]]]}
- if(L.kind==1){ok=R.ans==(c.d==0?'ja':'nej');txt=c.d==0?'Det var grundtonen – hemma.':`Det var ${DEGN[c.d]} i ${c.k[0]}-dur.`;
-  why=c.d==0?'Grundtonen känns som en punkt: inget mer behöver hända.':c.d==7?'Femman ligger nära hem och kan lura örat, men den svävar fortfarande.':'Tonen vill röra sig vidare, ofta ett steg upp eller ner mot grundtonen.';
-  cmp=[['tonen',[I0(c),{t:.9,n:[tonic(c.k,c.d)],d:1.2}]],['grundtonen',[I0(c),{t:.9,n:[tonic(c.k,0)],d:1.2}]]]}
+ if(L.kind==1){ok=R.ans==(c.d==0?'ja':'nej');const f=HOMEF[c.d];txt=c.d==0?`Det var grundtonen, do – hemma i ${c.k[0]}-dur.`:`Det var ${f[1]}, ${f[0]}, i ${c.k[0]}-dur – inte hemma.`;
+  why=f[2];cmp=homeCmp(c)}
  if(L.kind==2){ok=R.ans==c.d;txt=`Det var ${c.d}. I ${c.k[0]}-dur är det ${cname(c.k,c.d)}.`;
   why={I:'I vilar – inget drar vidare.',IV:'IV lyfter och öppnar, men utan stark dragning hem.',V:'V har spänning som vill lösas upp till I.',vi:'vi är moll – det mörka ljudet avslöjar det.'}[c.d];
   if(!ok)cmp=[['ditt svar '+R.ans,[I0(c),{t:.9,n:dch(c.k,R.ans,c.inv),d:1.3}]],['rätt svar '+c.d,[I0(c),{t:.9,n:dch(c.k,c.d,c.inv),d:1.3}]]];
@@ -710,7 +738,7 @@ function fbHtml(L,c){
 let CMP=[];
 function cmpOf(){const L=LES[R.li],c=R.cur;CMP=[];
  if(L.kind==0)CMP=[[ech(c.pc,'maj',c.inv,0,1.4)],[ech(c.pc,'min',c.inv,0,1.4)]];
- if(L.kind==1)CMP=[[I0(c),{t:.9,n:[tonic(c.k,c.d)],d:1.2}],[I0(c),{t:.9,n:[tonic(c.k,0)],d:1.2}]];
+ if(L.kind==1)CMP=homeCmp(c).map(x=>x[1]);
  if(L.kind==2)CMP=[[I0(c),{t:.9,n:dch(c.k,R.ans,c.inv),d:1.3}],[I0(c),{t:.9,n:dch(c.k,c.d,c.inv),d:1.3}]];
  if(L.kind==3)CMP=[chain(c.k,R.ans),chain(c.k,c.p)];
  return CMP}
@@ -767,6 +795,8 @@ document.addEventListener('click',e=>{
  else if(a=='close'){UI.open=null;setHash();render();scrollTo(0,0)}
  else if(a=='sol')solPlay(v);
  else if(a=='tone')solTone(b);
+ else if(a=='home')homeTry(+v);
+ else if(a=='homego')homeTry(lastHome,true);
  else if(a=='ex'){play(LES[UI.open].ex[+v][1]())}
  else if(a=='start'){startRound(+v,b.dataset.s!=null?+b.dataset.s:undefined);toGame()}
  else if(a=='play')playCur();
@@ -790,7 +820,7 @@ function toGame(){const g=$('game');if(g.hidden||UI.tab!='ova'){scrollTo(0,0);re
 function hintSeq(){
  const L=LES[R.li],c=R.cur,k=c.k;
  if(L.kind==0)return[ech(c.pc,'maj',c.inv,0,1.1),ech(c.pc,'min',c.inv,1.4,1.1)];
- if(L.kind==1)return[I0(c),{t:.9,n:[tonic(k,0)],d:1.2}];
+ if(L.kind==1)return homeSeq(k,0);
  if(L.kind==2)return chain(k,L.steps,0,1.1);
  if(L.kind==3)return chain(k,MAIN,0,1.1);
  return null;
@@ -800,7 +830,7 @@ function hint(){
  // poängen halveras bara första gången; sedan kan ledtråden spelas hur många gånger som helst
  if(first){
   if(L.kind==0)R.hint='Först dur, sedan moll, från samma ton. Lyssna på den mittersta tonen. Vilket liknar ackordet mest?';
-  if(L.kind==1)R.hint='Så här låter hemma i den här tonarten: hemackordet och grundtonen.';
+  if(L.kind==1)R.hint='Så här låter hemma i den här tonarten: tonarten och sedan grundtonen. Låter din ton likadant?';
   if(L.kind==2)R.hint='Alternativen i ordning: '+L.steps.join(', ')+'.';
   if(L.kind==3)R.hint='De fyra ackorden i ordning: I, IV, V, vi.';
   if(L.kind==4)R.hint=`Skalan i ${k[0]}-dur: ${scale(k).map((n,i)=>['I','ii','iii','IV','V','vi','vii'][i]+' = '+n).slice(0,6).join(', ')}. ii, iii och vi är moll.`;
